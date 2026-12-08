@@ -99,10 +99,11 @@ Key mechanics:
   opened (or unparked) meanwhile moves to where it shows, or stays parked.
   Undoing a declutter still puts everything back exactly as it was.
 - **Moving a window by hand parks what it buries:** moving or resizing a
-  window so that another one shows less than a 32 px strip (when it showed
-  more) parks that one; the moved window stays where you put it. A strip
-  is enough here, so overlapping windows on purpose is fine. Raising a
-  window doesn't count. This can be turned off (see Settings).
+  window so that another one shows less than a 32 px strip parks that
+  one, even one it already covered (say, after you raised it over it); the
+  moved window stays where you put it. A strip is enough here, so
+  overlapping windows on purpose is fine. Raising a window alone doesn't
+  count. This can be turned off (see Settings).
 - **Windows over a new strip of tiles** (the first tile at an edge takes a
   strip of the screen) move out of it, and they keep each other in sight
   as windows coming back do: each keeps what it showed before.

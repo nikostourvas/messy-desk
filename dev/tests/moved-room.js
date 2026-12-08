@@ -4,8 +4,9 @@
 // Super+dragged over Calculator, leaving it 8 px: Calculator is parked,
 // Popups stays where it was dropped. Dragged to leave Calculator a 60 px
 // strip: nothing parked. Its left edge dragged over Calculator (a resize):
-// Calculator is parked. Raising Popups over Calculator, then nudging it
-// 12 px: nothing parked (raising doesn't count). With the setting off,
+// Calculator is parked. Raising Popups over Calculator: nothing parked
+// (raising alone doesn't count); then nudging it 12 px: Calculator, already
+// buried, is parked. With the setting off,
 // nothing parked. Needs Calculator and the Popups test app open
 // (dev/open.sh gnome-calculator; dev/open.sh gjs -m "$PWD/dev/tests/popup-app.js").
 // Run: NESTED=headless dev/eval.sh "$(cat dev/tests/moved-room.js)"
@@ -96,11 +97,12 @@ c = frame(calc);
     calc.activate(global.get_current_time());
     await dev.sleep(800);
     popups.activate(global.get_current_time());
-    await dev.sleep(500);
+    await dev.sleep(1500);
+    const raisedOnly = parking.isParked(calc);
     const p = frame(popups);
     await dragPopupsTo(p.x + 12, p.y);
-    out.raised = result();
-    out.raised.ok = !out.raised.calcParked;
+    out.raised = {...result(), raisedOnly};
+    out.raised.ok = !raisedOnly && out.raised.calcParked && !parking.get(popups);
 }
 
 settings.set_boolean('room-for-moved-windows', false);

@@ -143,8 +143,8 @@ export default class MessyDeskPreferences extends ExtensionPreferences {
         const moved = new Adw.SwitchRow({
             title: 'Park windows a moved window buries',
             subtitle: 'Moving or resizing a window by hand so that another shows less than a 32 px ' +
-                'strip parks that one; the moved window stays where you put it. Raising a window ' +
-                'doesn\'t count.',
+                'strip parks that one, even one it covered already; the moved window stays where ' +
+                'you put it. Raising a window alone doesn\'t count.',
         });
         settings.bind('room-for-moved-windows', moved, 'active', Gio.SettingsBindFlags.DEFAULT);
         sight.add(moved);

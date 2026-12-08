@@ -19,8 +19,8 @@
 // exactly as it was. And to windows moved or resized by hand (setting
 // room-for-moved-windows, on by default), but they stay where they were
 // put: the windows they bury (leave less than G.minVisible showing, when
-// they showed more before the move) are parked. Raising a window doesn't
-// count: what it covers where it was is left as it is. Windows this
+// they would show more without the moved window, so also those it already
+// covered) are parked. Raising a window alone doesn't count. Windows this
 // extension pushes out of the tiles' strips (struts.js) make room as
 // windows coming back do, each keeping what it showed before.
 
@@ -203,7 +203,9 @@ export class KeepInSight {
 
     // A window moved or resized by hand, `was` drawn there before (once
     // dropped: parked, kept out of the tiles' strips, see drag.js and
-    // struts.js): the windows it buries are parked (see plan, `stay`).
+    // struts.js): the windows it buries are parked (see plan, `stay`),
+    // including those it already covered before the move (raised over
+    // them, or left there before Messy Desk ran).
     _moved(window, was) {
         if (!window.get_compositor_private() || !this._settings.get_boolean('room-for-moved-windows') ||
             this._parking.isParked(window) || this._parking.isStashed(window) || !this._applies(window))
@@ -213,7 +215,7 @@ export class KeepInSight {
             G.near(was.height, rect.height))
             return;
         const monitor = this._parking.monitorOf(window);
-        const {park} = this.plan([{window, rect}], monitor, {stay: true, before: was && new Map([[window, was]])});
+        const {park} = this.plan([{window, rect}], monitor, {stay: true});
         this.parkAll(park, monitor);
     }
 
@@ -234,8 +236,8 @@ export class KeepInSight {
     // windows left out (one unmaximizing, its size not yet known). With
     // `stay` (moved there by hand), the comers stay where they were put, and
     // only windows they bury (leave less than G.minVisible showing) are to
-    // be parked. `before` (a Map): where windows were (moved by hand, or
-    // pushed out of a strip); what each must keep showing is then what it
+    // be parked. `before` (a Map): where windows were (pushed out of a
+    // strip); what each must keep showing is then what it
     // showed there (inside `wasArea`, the work area then). Returns {places: Map of each comer to its rect (null: to
     // be parked), park: other windows to park}.
     plan(comers, monitor, {ignore = [], top = false, stay = false, before = null, wasArea = null} = {}) {
