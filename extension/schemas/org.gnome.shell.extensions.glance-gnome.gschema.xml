@@ -22,6 +22,11 @@
       <summary>Minimizing a window parks it</summary>
       <description>The minimize button and Super+H park a window at the nearest side edge parking is on at (else at the top or bottom) instead of hiding it. A tile, a fullscreen window or a dialog minimizes as usual.</description>
     </key>
+    <key name="maximize-parks" type="b">
+      <default>true</default>
+      <summary>Maximizing a window parks the other windows</summary>
+      <description>Maximizing a window (its maximize button, a title bar double-click, Super+Up) parks the other windows on its screen, so they stay in sight as tiles beside it instead of being covered. Unmaximizing or closing it brings back those it parked that are still tiles. Windows kept on top stay as they are.</description>
+    </key>
     <key name="patch-overview" type="b">
       <default>true</default>
       <summary>Show parked windows as tiles in the overview and workspace switches</summary>

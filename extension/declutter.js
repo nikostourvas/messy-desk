@@ -99,7 +99,12 @@ export class Declutter {
         this._parking = parking;
         this._settings = settings;
         // How windows were before the last declutter, for undoing it.
+        // undoing: while undoing it or bringing windows back (bringBack);
+        // unmaximizing: while unmaximizing windows itself (see
+        // maximize.js).
         this._last = null;
+        this.undoing = false;
+        this.unmaximizing = false;
         // The last Super+click, for double- and triple-clicks, and the wait
         // for a third click after a double-click on a window.
         this._click = null;
@@ -413,13 +418,20 @@ export class Declutter {
     }
 
     // Unmaximizes those of `windows` that are, noting where they are then
-    // in the last declutter's snapshot: undo maximizes them from there, so
-    // unmaximizing them later puts them back there too.
-    async _unmaximize(windows) {
+    // in the snapshot `saved` (the last declutter's by default): undo
+    // maximizes them from there, so unmaximizing them later puts them back
+    // there too.
+    async _unmaximize(windows, saved = this._last?.saved) {
         const maximized = windows.filter(w => w.get_maximize_flags() !== 0);
-        maximized.forEach(w => w.unmaximize());
+        // Unmaximizing them here brings back nothing (see maximize.js).
+        this.unmaximizing = true;
+        try {
+            maximized.forEach(w => w.unmaximize());
+        } finally {
+            this.unmaximizing = false;
+        }
         await Promise.all(maximized.map(w => sizeChanged(w)));
-        for (const item of this._last?.saved ?? []) {
+        for (const item of saved ?? []) {
             if (maximized.includes(item.window))
                 item.unmaximized = frameRect(item.window);
         }
@@ -472,6 +484,45 @@ export class Declutter {
             console.debug('glance: no room to stash them all whole, park them');
         }
         this._parkAll(movers, monitor);
+    }
+
+    // Every window on the monitor of `window` (just maximized) but it,
+    // tiles and windows kept on top, parked as shaking parks them (stashes
+    // too; maximized ones at their own size), never stashed: beside the
+    // maximized window, which then covers none of them (see maximize.js).
+    // Returns how they were, for bringBack (null if none moved).
+    async parkOthers(window) {
+        const monitor = window.get_monitor();
+        const movers = this._windows(monitor).filter(w => w !== window && !this._parking.isParked(w) &&
+            !w.is_above());
+        if (!movers.length)
+            return null;
+        console.debug(`glance: ${window.get_title()}: maximized, park the others`);
+        const saved = this._snapshot(monitor).filter(item => movers.includes(item.window));
+        await this._unmaximize(movers, saved);
+        if (this._destroyed)
+            return null;
+        const still = new Set(this._windows(monitor));
+        const parked = movers.filter(w => still.has(w) && !this._parking.isParked(w));
+        this._parkAll(parked, monitor);
+        return {monitor, saved: saved.filter(item => parked.includes(item.window))};
+    }
+
+    // The windows parkOthers parked (as it returned them) that are still
+    // tiles, back as they were (stashes stashed again, maximized ones
+    // maximized again, the others where they were, at their size); those
+    // closed or unparked since stay as they are.
+    bringBack({monitor, saved}) {
+        const back = saved.filter(item => this._parking.isParked(item.window));
+        if (!back.length)
+            return;
+        console.debug(`glance: bring back ${back.length} windows parked for a maximized one`);
+        this.undoing = true;
+        try {
+            this._restore({mode: 'maximize', monitor, saved: back, target: null});
+        } finally {
+            this.undoing = false;
+        }
     }
 
     // The edges _parkAll parks at: the side ones that are on, else the top
@@ -568,6 +619,16 @@ export class Declutter {
         const last = this._last;
         this._last = null;
         console.debug('glance: undo declutter');
+        // Maximizing windows again here parks nothing (see maximize.js).
+        this.undoing = true;
+        try {
+            this._restore(last);
+        } finally {
+            this.undoing = false;
+        }
+    }
+
+    _restore(last) {
         const open = new Set(global.get_window_actors().map(a => a.meta_window));
         for (const {window, parked, frame, maximized, unmaximized} of last.saved) {
             if (!open.has(window))

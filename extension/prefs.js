@@ -61,7 +61,7 @@ export default class GlancePreferences extends ExtensionPreferences {
             60, 180, 10, 0));
         page.add(tiles);
 
-        const minimize = new Adw.PreferencesGroup({title: 'Minimizing'});
+        const minimize = new Adw.PreferencesGroup({title: 'Minimizing and Maximizing'});
         const parks = new Adw.SwitchRow({
             title: 'Minimize parks windows',
             subtitle: 'The minimize button and Super+H park a window at the nearest side edge parking ' +
@@ -70,6 +70,15 @@ export default class GlancePreferences extends ExtensionPreferences {
         });
         settings.bind('minimize-parks', parks, 'active', Gio.SettingsBindFlags.DEFAULT);
         minimize.add(parks);
+        const others = new Adw.SwitchRow({
+            title: 'Maximize parks the other windows',
+            subtitle: 'Maximizing a window (its maximize button, a title bar double-click, Super+Up) ' +
+                'parks the other windows on its screen, so they stay in sight as tiles beside it ' +
+                'instead of being covered. Unmaximizing or closing it brings back those still parked. ' +
+                'Windows kept on top stay as they are.',
+        });
+        settings.bind('maximize-parks', others, 'active', Gio.SettingsBindFlags.DEFAULT);
+        minimize.add(others);
         page.add(minimize);
 
         const zone = new Adw.PreferencesGroup({title: 'Dragging'});

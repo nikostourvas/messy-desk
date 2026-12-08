@@ -62,6 +62,13 @@ Key mechanics:
   it, with no minimize animation. A maximized window parks at its own
   size. A tile still minimizes as usual. This can be turned off (see
   Settings).
+- **Maximizing a window parks the others** on its screen (maximize button,
+  title bar double-click, Super+Up), so it covers none of them: they stay
+  in sight as tiles, and the maximized window fills the room beside them.
+  Unmaximizing it (or minimizing or closing it) brings them back as they
+  were: the ones it parked that are still tiles, not ones parked before
+  or unparked since. Windows kept on top stay as they are. This can be
+  turned off (see Settings).
 - **Each workspace has its own tiles** (windows shown on all workspaces join
   the current one's). Switching workspaces, tiles slide along as tiles; in
   the overview, a parked window grows out of its edge into the grid and
@@ -138,6 +145,11 @@ In the extension's preferences (the Extensions app, Extension Manager, or
   nearer side edge parking is on at, or the nearer of the top and bottom if
   neither side is. A tile, a fullscreen window or a dialog minimizes as
   usual, and so does every window with this off.
+- **Maximize parks the other windows** (on by default): maximizing a
+  window parks the other windows on its screen, as shaking does, so they
+  stay in sight beside it instead of being covered, and unmaximizing or
+  closing it brings them back. Windows kept on top stay as they are. A window that
+  opens maximized parks nothing.
 - **Edge zone width:** how close to an edge the pointer must come, in
   percent of the screen width (1-20%, default 2%), for a dragged window to
   shrink and park.

@@ -27,6 +27,8 @@ const out = {};
 settings.set_boolean('park-left', true);
 settings.set_boolean('park-right', true);
 settings.reset('minimize-parks');
+// Maximizing Calculator below would park the others (maximize.js).
+settings.set_boolean('maximize-parks', false);
 for (const w of [editor, calc]) {
     glance._parking.get(w) && glance._parking.unpark(w);
     if (w.is_maximized())
@@ -82,5 +84,6 @@ await dev.sleep(800);
 out.settingOff = state(editor);
 editor.unminimize();
 settings.reset('minimize-parks');
+settings.reset('maximize-parks');
 await dev.sleep(800);
 return JSON.stringify(out);
