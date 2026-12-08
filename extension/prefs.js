@@ -16,7 +16,7 @@ const EDGES = [
 
 const DIALOGS = "Dialogs, like this settings window, don't shrink, park or stash.";
 
-export default class GlancePreferences extends ExtensionPreferences {
+export default class MessyDeskPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         window.add(this._parkingPage(settings));
@@ -152,8 +152,9 @@ export default class GlancePreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({title: 'About', icon_name: 'help-about-symbolic'});
         const credit = new Adw.PreferencesGroup({
             title: 'Inspired by Glance',
-            description: 'This extension is inspired by Glance, created by Scott Jenson. It is not ' +
-                'a full port: it builds on some of his ideas and code, and changes or adds others.',
+            description: 'Messy Desk started as a GNOME version of Glance, created by Scott Jenson, ' +
+                'and was called Glance for GNOME. It builds on his ideas and some of his code, and ' +
+                'has since gone its own way.',
         });
         credit.add(this._linkRow('Glance for KDE Plasma, by Scott Jenson', 'https://github.com/scottjenson/Glance'));
         page.add(credit);
@@ -161,9 +162,9 @@ export default class GlancePreferences extends ExtensionPreferences {
         const port = new Adw.PreferencesGroup({
             title: 'This extension',
             description: 'MIT License. Copyright (c) 2026 Scott Jenson (Glance) and Nikos Tourvas ' +
-                '(Glance for GNOME).',
+                '(Messy Desk).',
         });
-        port.add(this._linkRow('Glance for GNOME', this.metadata.url));
+        port.add(this._linkRow('Messy Desk', this.metadata.url));
         page.add(port);
         return page;
     }

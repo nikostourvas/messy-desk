@@ -1,7 +1,7 @@
 {
-  "uuid": "glance-gnome@nikostourvas.github.io",
-  "name": "Glance for GNOME",
-  "description": "Drag a window to a screen edge and it parks there as a small tile, still live; hover a tile to see and use the window at full size. Super+triple-click a window to give it the left half and line the others up beside it. Inspired by Scott Jenson's Glance for KDE Plasma.",
+  "uuid": "messy-desk@nikostourvas.github.io",
+  "name": "Messy Desk",
+  "description": "Windows are never buried: like papers on a messy desk, they are pushed aside, not stacked out of sight. Drag a window to a screen edge and it parks there as a small tile, still live; hover a tile to see and use the window at full size. Minimizing a window parks it; maximizing one parks the others. Super+triple-click a window to give it the left half and line the others up beside it. Inspired by Scott Jenson's Glance for KDE Plasma (formerly Glance for GNOME).",
   "shell-version": [
     "50",
     "51"
@@ -10,7 +10,7 @@
     "user",
     "unlock-dialog"
   ],
-  "url": "https://github.com/nikostourvas/glance-gnome",
-  "settings-schema": "org.gnome.shell.extensions.glance-gnome",
+  "url": "https://github.com/nikostourvas/messy-desk",
+  "settings-schema": "org.gnome.shell.extensions.messy-desk",
   "version-name": "0.2.0"
 }

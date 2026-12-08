@@ -176,7 +176,7 @@ export class Declutter {
 
     // `window`, being dragged, was shaken.
     shake(window) {
-        console.debug(`glance: ${window.get_title()}: shaken, park the others`);
+        console.debug(`messy-desk: ${window.get_title()}: shaken, park the others`);
         this._last = null; // its snapshot no longer holds
         this._scatter(window, this._parking.monitorOf(window)).catch(logError);
     }
@@ -221,11 +221,11 @@ export class Declutter {
         };
         this._last = layout;
         if (target) {
-            console.debug(`glance: ${target.get_title()}: to the middle`);
+            console.debug(`messy-desk: ${target.get_title()}: to the middle`);
             target.activate(global.get_current_time());
             this._center(target, monitor, layout).catch(logError);
         } else {
-            console.debug('glance: declutter the desktop');
+            console.debug('messy-desk: declutter the desktop');
             this._scatter(null, monitor).catch(logError);
         }
     }
@@ -287,7 +287,7 @@ export class Declutter {
                 return;
             }
             if (target !== last.target) {
-                console.debug(`glance: ${target.get_title()}: the main window instead`);
+                console.debug(`messy-desk: ${target.get_title()}: the main window instead`);
                 const slot = last.grid?.indexOf(target) ?? -1;
                 if (slot >= 0)
                     last.grid[slot] = last.target;
@@ -307,7 +307,7 @@ export class Declutter {
             before: new Map(),
         };
         this._last = layout;
-        console.debug(`glance: ${target.get_title()}: main window, tile the others`);
+        console.debug(`messy-desk: ${target.get_title()}: main window, tile the others`);
         target.activate(global.get_current_time());
         this._arrangeTiled(layout).catch(logError);
     }
@@ -365,7 +365,7 @@ export class Declutter {
         const now = frameRect(main);
         if (now.width <= mainRect.width + 2)
             return;
-        console.debug(`glance: ${main.get_title()}: needs ${now.width} px, move the grid over`);
+        console.debug(`messy-desk: ${main.get_title()}: needs ${now.width} px, move the grid over`);
         layout.mainRect = {...mainRect, width: now.width, height: now.height};
         const refit = this._fitGrid(layout, layout.grid, room, mainRect.x + now.width, !parkAt.length);
         const over = layout.grid.slice(refit.count);
@@ -481,7 +481,7 @@ export class Declutter {
                 this._stash(plan, monitor);
                 return;
             }
-            console.debug('glance: no room to stash them all whole, park them');
+            console.debug('messy-desk: no room to stash them all whole, park them');
         }
         this._parkAll(movers, monitor);
     }
@@ -497,7 +497,7 @@ export class Declutter {
             !w.is_above());
         if (!movers.length)
             return null;
-        console.debug(`glance: ${window.get_title()}: maximized, park the others`);
+        console.debug(`messy-desk: ${window.get_title()}: maximized, park the others`);
         const saved = this._snapshot(monitor).filter(item => movers.includes(item.window));
         await this._unmaximize(movers, saved);
         if (this._destroyed)
@@ -516,7 +516,7 @@ export class Declutter {
         const back = saved.filter(item => this._parking.isParked(item.window));
         if (!back.length)
             return;
-        console.debug(`glance: bring back ${back.length} windows parked for a maximized one`);
+        console.debug(`messy-desk: bring back ${back.length} windows parked for a maximized one`);
         this.undoing = true;
         try {
             this._restore({mode: 'maximize', monitor, saved: back, target: null});
@@ -618,7 +618,7 @@ export class Declutter {
     _undo() {
         const last = this._last;
         this._last = null;
-        console.debug('glance: undo declutter');
+        console.debug('messy-desk: undo declutter');
         // Maximizing windows again here parks nothing (see maximize.js).
         this.undoing = true;
         try {

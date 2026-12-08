@@ -7,7 +7,7 @@
 // nautilus).
 // Run: NESTED=headless dev/eval.sh "$(cat dev/tests/struts.js)"
 const {Meta} = imports.gi;
-const glance = Main.extensionManager.lookup('glance-gnome@nikostourvas.github.io').stateObj;
+const desk = Main.extensionManager.lookup('messy-desk@nikostourvas.github.io').stateObj;
 const byClass = c => global.get_window_actors().map(a => a.meta_window).find(w => w.get_wm_class() === c);
 const editor = byClass('org.gnome.TextEditor');
 const calc = byClass('org.gnome.Calculator');
@@ -34,11 +34,11 @@ editor.set_maximize_flags(Meta.MaximizeFlags.BOTH);
 await dev.sleep(800);
 note('before');
 
-glance._parking.toParking(calc, 0 /* G.Edge.LEFT */, 0);
+desk._parking.toParking(calc, 0 /* G.Edge.LEFT */, 0);
 await dev.sleep(1000);
 note('parked');
 out.parked.otherWorkspace = workArea(1);
-out.parked.tile = glance._parking.get(calc)?.shown;
+out.parked.tile = desk._parking.get(calc)?.shown;
 
 files.make_fullscreen();
 await dev.sleep(800);
@@ -47,7 +47,7 @@ out.fullscreen = {files: frame(files),
 files.unmake_fullscreen();
 await dev.sleep(800);
 
-glance._parking.unpark(calc);
+desk._parking.unpark(calc);
 await dev.sleep(1500);
 note('unparked');
 editor.unmaximize();

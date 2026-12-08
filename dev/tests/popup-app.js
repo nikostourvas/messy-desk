@@ -8,7 +8,7 @@ import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk?version=4.0';
 
-const app = new Gtk.Application({application_id: 'io.github.nikostourvas.GlancePopups'});
+const app = new Gtk.Application({application_id: 'io.github.nikostourvas.MessyDeskPopups'});
 app.connect('activate', () => {
     const window = new Gtk.ApplicationWindow({application: app, title: 'Popups',
         default_width: 800, default_height: 600});

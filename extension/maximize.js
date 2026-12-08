@@ -75,7 +75,7 @@ export class MaximizeParks {
             // Unless unmaximized meanwhile.
             if (result && state.maximized && this._windows.get(window) === state)
                 state.parked = result;
-        }).catch(e => console.error(`glance: parkOthers: ${e}`));
+        }).catch(e => console.error(`messy-desk: parkOthers: ${e}`));
     }
 }
 

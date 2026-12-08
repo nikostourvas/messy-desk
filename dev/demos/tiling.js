@@ -44,7 +44,7 @@ const demo = {
         await dev.sleep(2200);
         caption(null);
         await dev.sleep(400);
-        const last = glance._declutter._last;
-        return `${normalWindows().filter(w => glance._parking.isStashed(w)).length} stashed, last ${last?.mode}`;
+        const last = desk._declutter._last;
+        return `${normalWindows().filter(w => desk._parking.isStashed(w)).length} stashed, last ${last?.mode}`;
     },
 };

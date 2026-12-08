@@ -2,7 +2,7 @@
 // front of it, in the nested shell (see dev/eval.sh).
 const {Clutter, Gio, GLib, Meta, St} = imports.gi;
 const screen = global.display.get_monitor_geometry(0);
-const glance = Main.extensionManager.lookup('glance-gnome@nikostourvas.github.io').stateObj;
+const desk = Main.extensionManager.lookup('messy-desk@nikostourvas.github.io').stateObj;
 
 let at = global.get_pointer().slice(0, 2);
 const ease = t => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);

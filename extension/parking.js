@@ -210,7 +210,7 @@ export class ParkedWindows {
         const x = Math.round(kept.x);
         const y = Math.round(kept.y);
         if (resize) {
-            console.debug(`glance: ${window.get_title()}: original ${original.width}x${original.height}, ` +
+            console.debug(`messy-desk: ${window.get_title()}: original ${original.width}x${original.height}, ` +
                 `resize to ${layout.width}x${layout.height}`);
             window.move_resize_frame(true, x, y, layout.width, layout.height);
         } else {
@@ -254,7 +254,7 @@ export class ParkedWindows {
                     edges.includes(G.Edge.BOTTOM) ? room.y + room.height : Infinity);
                 if (G.near(x, spot.x) && G.near(y, spot.y))
                     continue;
-                console.debug(`glance: ${window.get_title()}: stash clear of the tiles`);
+                console.debug(`messy-desk: ${window.get_title()}: stash clear of the tiles`);
                 this.park(window, {...spot, x, y}, parked.original, monitor,
                     {from: displayRect(parked), edge: parked.edge, origin: parked.origin, stash: true});
             }
@@ -277,7 +277,7 @@ export class ParkedWindows {
             shown: target, original, monitor, restoring: true,
             restoreBy: now() + RESTORE_WAIT,
         });
-        console.debug(`glance: ${window.get_title()}: restore to ${original.width}x${original.height}`);
+        console.debug(`messy-desk: ${window.get_title()}: restore to ${original.width}x${original.height}`);
         window.move_resize_frame(true, Math.round(target.x), Math.round(target.y),
             original.width, original.height);
         const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, RESTORE_WAIT + 50, () => {
@@ -600,7 +600,7 @@ export class ParkedWindows {
             ? {x: origin.x, y: origin.y, ...original}
             : {x: area.x + (area.width - original.width) / 2, y: area.y + (area.height - original.height) / 2,
                 ...original}, area);
-        console.debug(`glance: ${window.get_title()}: unpark`);
+        console.debug(`messy-desk: ${window.get_title()}: unpark`);
         this.release(window);
         this.restore(window, target, original, monitor, from);
         window.activate(global.get_current_time());

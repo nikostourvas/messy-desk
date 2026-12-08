@@ -1,5 +1,6 @@
 // Minimizing parks (minimize.js): Text Editor, left of the middle, minimized
-// with Super+H, parks at the left without minimizing (no minimize
+// with Super+H (or minimize(), if the session doesn't take the synthetic
+// key), parks at the left without minimizing (no minimize
 // animation), focus moving off it (to Calculator, or to another Text Editor
 // window if it restored drafts); Calculator, right of the middle and
 // maximized, minimized, parks at the right at its unmaximized size, focus
@@ -9,8 +10,8 @@
 // gnome-text-editor, gnome-calculator).
 // Run: NESTED=headless dev/eval.sh "$(cat dev/tests/minimize-parks.js)"
 const {Clutter} = imports.gi;
-const glance = Main.extensionManager.lookup('glance-gnome@nikostourvas.github.io').stateObj;
-const settings = glance._settings;
+const desk = Main.extensionManager.lookup('messy-desk@nikostourvas.github.io').stateObj;
+const settings = desk._settings;
 const byClass = c => global.get_window_actors().map(a => a.meta_window).find(w => w.get_wm_class() === c);
 const editor = byClass('org.gnome.TextEditor');
 const calc = byClass('org.gnome.Calculator');
@@ -18,9 +19,9 @@ const screen = global.display.get_monitor_geometry(0);
 const size = w => { const r = w.get_frame_rect(); return [r.width, r.height]; };
 const state = w => ({
     minimized: w.minimized,
-    parked: glance._parking.isParked(w),
-    edge: glance._parking.get(w)?.edge,
-    original: glance._parking.get(w)?.original && [glance._parking.get(w).original.width, glance._parking.get(w).original.height],
+    parked: desk._parking.isParked(w),
+    edge: desk._parking.get(w)?.edge,
+    original: desk._parking.get(w)?.original && [desk._parking.get(w).original.width, desk._parking.get(w).original.height],
     visible: w.get_compositor_private()?.visible,
 });
 const out = {};
@@ -30,7 +31,7 @@ settings.reset('minimize-parks');
 // Maximizing Calculator below would park the others (maximize.js).
 settings.set_boolean('maximize-parks', false);
 for (const w of [editor, calc]) {
-    glance._parking.get(w) && glance._parking.unpark(w);
+    desk._parking.get(w) && desk._parking.unpark(w);
     if (w.is_maximized())
         w.unmaximize();
 }
@@ -48,6 +49,12 @@ dev.key(Clutter.KEY_h, true);
 dev.key(Clutter.KEY_h, false);
 dev.key(Clutter.KEY_Super_L, false);
 await dev.sleep(100);
+// GNOME 50's headless session may not take the synthetic Super+H.
+out.viaKey = desk._parking.isParked(editor);
+if (!out.viaKey) {
+    editor.minimize();
+    await dev.sleep(100);
+}
 const actor = editor.get_compositor_private();
 out.editorSoon = {...state(editor), scaleTransition: !!actor.get_transition('scale-x'),
     shellMinimizing: Main.wm._minimizing.has(actor)};
@@ -76,7 +83,7 @@ out.tileBack = state(editor);
 
 // The setting off.
 for (const w of [editor, calc])
-    glance._parking.unpark(w);
+    desk._parking.unpark(w);
 await dev.sleep(1500);
 settings.set_boolean('minimize-parks', false);
 editor.minimize();

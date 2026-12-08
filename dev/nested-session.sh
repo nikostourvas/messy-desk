@@ -16,8 +16,8 @@ schemas=$state/data/glib-2.0/schemas
 rm -rf "$extensions" "$schemas"
 mkdir -p "$state"/{config,cache,local-state} "$extensions" "$schemas"
 ln -sfn "$dev/../extension" "$extensions/$uuid"
-ln -sfn "$dev/devhelper" "$extensions/devhelper@glance-gnome"
-enabled="'$uuid', 'devhelper@glance-gnome'"
+ln -sfn "$dev/devhelper" "$extensions/devhelper@messy-desk"
+enabled="'$uuid', 'devhelper@messy-desk'"
 if [ -n "${HOST_EXTENSIONS:-}" ]; then
     while read -r extra; do
         for dir in "$HOME/.local/share/gnome-shell/extensions/$extra" \
@@ -37,7 +37,7 @@ fi
 # The demo recordings (dev/demo.sh) get a home folder of their own, outside
 # the real one, so that its name and files don't show.
 if [ "$mode" = demo ]; then
-    export HOME=/tmp/glance-demo
+    export HOME=/tmp/messy-desk-demo
     rm -rf "$HOME"
     mkdir -p "$HOME/Documents"
 fi
@@ -53,7 +53,7 @@ if [ -f /usr/share/applications/org.mozilla.firefox.desktop ]; then
     sed "s|^Exec=firefox|Exec=firefox --no-remote --profile $state/firefox|" \
         /usr/share/applications/org.mozilla.firefox.desktop >"$state/data/applications/org.mozilla.firefox.desktop"
 fi
-# The extension's log lines (glance: ...) are debug messages.
+# The extension's log lines (messy-desk: ...) are debug messages.
 export G_MESSAGES_DEBUG=Gjs-Console
 # Distrobox has the host's system bus here; the shell needs it to start.
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/host/run/dbus/system_bus_socket

@@ -31,7 +31,7 @@ const demo = {
         await glide([960, 1000], 500);
         await dev.sleep(2400);
         caption('Rest the pointer on one to use it');
-        const tiles = normalWindows().filter(w => glance._parking.isParked(w) && drawn(w)[0] > screen.width / 2)
+        const tiles = normalWindows().filter(w => desk._parking.isParked(w) && drawn(w)[0] > screen.width / 2)
             .sort((a, b) => drawn(a)[1] - drawn(b)[1]);
         const tile = tiles[Math.floor(tiles.length / 2)];
         await glide(middle(drawn(tile)), 800);
@@ -40,6 +40,6 @@ const demo = {
         await dev.sleep(1000);
         caption(null);
         await dev.sleep(400);
-        return `${normalWindows().filter(w => glance._parking.isParked(w)).length} parked`;
+        return `${normalWindows().filter(w => desk._parking.isParked(w)).length} parked`;
     },
 };

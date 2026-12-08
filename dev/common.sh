@@ -8,7 +8,7 @@
 dev=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 mode=${NESTED:-window}
 state=$dev/state/$mode
-display=wayland-glance-$mode
+display=wayland-messy-desk-$mode
 # The distrobox with GNOME Shell to test against (DEVBOX=gnome-dev: the
 # GNOME 50 one).
 box=${DEVBOX:-gnome-dev-51}

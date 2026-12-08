@@ -28,7 +28,7 @@ function warnOnce(what, error) {
     if (warned)
         return;
     warned = true;
-    console.warn(`glance: ${what} failed, falling back to GNOME's own behaviour: ${error}`);
+    console.warn(`messy-desk: ${what} failed, falling back to GNOME's own behaviour: ${error}`);
 }
 
 export class ShellPatches {
@@ -74,7 +74,7 @@ export class ShellPatches {
         const layoutMethods = ['_createBestLayout', '_getWindowSlots'];
         if (typeof descriptor?.get !== 'function' ||
             !layoutMethods.every(name => typeof WorkspaceLayout.prototype[name] === 'function')) {
-            console.warn("glance: GNOME's overview isn't as expected, its parked windows are left as they are");
+            console.warn("messy-desk: GNOME's overview isn't as expected, its parked windows are left as they are");
             return false;
         }
 
@@ -124,7 +124,7 @@ export class ShellPatches {
     _patchMethod(prototype, name, make) {
         const original = prototype[name];
         if (typeof original !== 'function') {
-            console.warn(`glance: GNOME has no ${name} any more, left as it is`);
+            console.warn(`messy-desk: GNOME has no ${name} any more, left as it is`);
             return;
         }
         prototype[name] = make(original);

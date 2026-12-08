@@ -1,7 +1,9 @@
-// Glance for GNOME: windows shrink as they are dragged toward a screen edge
-// and are parked there as small, live tiles. Based on Scott Jenson's Glance
-// for KDE Plasma (https://github.com/scottjenson/Glance); its docs/
-// describe the design.
+// Messy Desk (formerly Glance for GNOME): windows are never buried, like
+// papers on a messy desk pushed aside rather than stacked. They shrink as
+// they are dragged toward a screen edge and are parked there as small, live
+// tiles. Based on Scott Jenson's Glance for KDE Plasma
+// (https://github.com/scottjenson/Glance); its docs/ describe the design it
+// started from.
 //
 // - draw.js: drawing a window somewhere other than its frame; menus follow.
 // - drag.js: shrinking while dragging.
@@ -37,7 +39,7 @@ import {TileStruts} from './struts.js';
 // It stays enabled in the unlock dialog (metadata.json session-modes): else
 // every screen lock would put all parked windows back to full size. Nothing
 // reacts while locked (windows can't be dragged, hovered or clicked then).
-export default class GlanceExtension extends Extension {
+export default class MessyDeskExtension extends Extension {
     enable() {
         this._turnOffEdgeTiling();
         this._settings = this.getSettings();
@@ -114,7 +116,7 @@ export default class GlanceExtension extends Extension {
         try {
             this._edgeTilingFile.delete(null);
         } catch (e) {
-            console.warn(`glance: couldn't remove ${this._edgeTilingFile.get_path()}: ${e.message}`);
+            console.warn(`messy-desk: couldn't remove ${this._edgeTilingFile.get_path()}: ${e.message}`);
         }
         this._mutterSettings = this._edgeTilingFile = null;
     }

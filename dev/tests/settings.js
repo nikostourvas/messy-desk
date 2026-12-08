@@ -1,7 +1,7 @@
 // Exercises the settings: top parking, an edge switched off with a tile on
 // it, all edges off, and the zone width. Needs Text Editor, Calculator and
 // Files open. Run: NESTED=headless dev/eval.sh "$(cat dev/tests/tiles.js) $(cat dev/tests/settings.js)"
-const settings = Main.extensionManager.lookup('glance-gnome@nikostourvas.github.io').stateObj._settings;
+const settings = Main.extensionManager.lookup('messy-desk@nikostourvas.github.io').stateObj._settings;
 const r = [];
 Main.overview.hide();
 await dev.sleep(600);

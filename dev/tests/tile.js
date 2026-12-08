@@ -13,5 +13,5 @@ for (let i = 0; i < times; i++)
     await dev.click(x, y);
 dev.key(Clutter.KEY_Super_L, false);
 await dev.sleep(1800);
-const glance = Main.extensionManager.lookup('glance-gnome@nikostourvas.github.io').stateObj;
+const desk = Main.extensionManager.lookup('messy-desk@nikostourvas.github.io').stateObj;
 return dev.windows().map(w => [w.title.slice(0, 12), w.frame, w.scale]);

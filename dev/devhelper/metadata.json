@@ -1,6 +1,6 @@
 {
-  "uuid": "devhelper@glance-gnome",
-  "name": "Glance dev helper",
+  "uuid": "devhelper@messy-desk",
+  "name": "Messy Desk dev helper",
   "description": "Development only, for the nested session: unsafe mode (for dev/eval.sh) and a virtual pointer and keyboard for scripted drags.",
   "shell-version": ["50", "51"]
 }

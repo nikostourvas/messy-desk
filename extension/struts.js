@@ -76,7 +76,7 @@ export class TileStruts {
         if (typeof layout._updateRegions === 'function')
             layout._updateRegions();
         else
-            console.warn("glance: can't get GNOME Shell's struts; no room is kept for tiles");
+            console.warn("messy-desk: can't get GNOME Shell's struts; no room is kept for tiles");
     }
 
     destroy() {
@@ -185,7 +185,7 @@ export class TileStruts {
         for (const workspace of all) {
             const ours = this._ours(workspace);
             if (this._given.get(workspace) !== JSON.stringify(ours)) {
-                console.debug(`glance: room for tiles on workspace ${workspace.index()}: ${ours.length} strips`);
+                console.debug(`messy-desk: room for tiles on workspace ${workspace.index()}: ${ours.length} strips`);
                 this._give(workspace, ours);
             }
         }
@@ -258,7 +258,7 @@ export class TileStruts {
         }
         if (G.near(x, frame.x) && G.near(y, frame.y) && G.near(width, frame.width) && G.near(height, frame.height))
             return;
-        console.debug(`glance: ${window.get_title()}: out of the tiles' strip`);
+        console.debug(`messy-desk: ${window.get_title()}: out of the tiles' strip`);
         this._parking.restore(window, {x, y, width, height}, {width, height}, monitor, frame);
     }
 }

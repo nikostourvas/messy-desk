@@ -15,9 +15,9 @@
 // for the closing (dev/open.sh gjs -m "$PWD/dev/tests/popup-app.js").
 // Run: NESTED=headless dev/eval.sh "$(cat dev/tests/maximize-parks.js)"
 const {Clutter} = imports.gi;
-const glance = Main.extensionManager.lookup('glance-gnome@nikostourvas.github.io').stateObj;
-const settings = glance._settings;
-const parking = glance._parking;
+const desk = Main.extensionManager.lookup('messy-desk@nikostourvas.github.io').stateObj;
+const settings = desk._settings;
+const parking = desk._parking;
 const all = () => global.get_window_actors().map(a => a.meta_window).filter(w => w.get_window_type() === 0);
 const files = all().find(w => w.get_wm_class() === 'org.gnome.Nautilus');
 const calc = all().find(w => w.get_wm_class() === 'org.gnome.Calculator');
@@ -119,10 +119,10 @@ settings.set_boolean('maximize-parks', false);
 files.maximize();
 await dev.sleep(1500);
 settings.reset('maximize-parks');
-glance._declutter._toggle(null, 20, 600);
+desk._declutter._toggle(null, 20, 600);
 await dev.sleep(2000);
 out.decluttered = {filesMaximized: files.get_maximize_flags(), held: others().filter(w => parking.get(w)).length};
-glance._declutter._toggle(null, 20, 600);
+desk._declutter._toggle(null, 20, 600);
 await dev.sleep(2000);
 out.undone = {filesMaximized: files.get_maximize_flags(), states: states()};
 

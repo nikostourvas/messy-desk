@@ -7,30 +7,30 @@
 // open (dev/open.sh gjs -m "$PWD/dev/tests/popup-app.js").
 // Run: NESTED=headless dev/eval.sh "$(cat dev/tests/preview-popups.js)"
 const {Clutter, Meta} = imports.gi;
-const glance = Main.extensionManager.lookup('glance-gnome@nikostourvas.github.io').stateObj;
+const desk = Main.extensionManager.lookup('messy-desk@nikostourvas.github.io').stateObj;
 const windows = () => global.get_window_actors().map(a => a.meta_window);
 const app = windows().find(w => w.get_title() === 'Popups');
 const screen = global.display.get_monitor_geometry(0);
 const round = r => r && [r.x, r.y, r.width, r.height].map(Math.round);
 const others = () => windows().filter(w => w !== app && w.showing_on_its_workspace());
 const state = extra => ({
-    preview: round(glance._parking.get(app)?.preview),
-    others: others().map(w => `${w.get_title() ?? ''}/${w.get_window_type()}@${round(glance._parking.drawnRect(w))}`),
+    preview: round(desk._parking.get(app)?.preview),
+    others: others().map(w => `${w.get_title() ?? ''}/${w.get_window_type()}@${round(desk._parking.drawnRect(w))}`),
     ...extra,
 });
 const out = {client: app.get_client_type()};
-glance._settings.set_boolean('park-left', true);
+desk._settings.set_boolean('park-left', true);
 if (app.is_maximized())
     app.unmaximize();
 dev.move(screen.width - 20, screen.height / 2);
 await dev.sleep(300);
 app.move_frame(true, 700, 200);
-glance._parking.toParking(app, 0 /* G.Edge.LEFT */, 0);
+desk._parking.toParking(app, 0 /* G.Edge.LEFT */, 0);
 await dev.sleep(1000);
-const tile = glance._parking.get(app).shown;
+const tile = desk._parking.get(app).shown;
 dev.move(tile.x + tile.width / 2, tile.y + tile.height / 2);
 await dev.sleep(1000);
-const preview = glance._parking.get(app).preview;
+const preview = desk._parking.get(app).preview;
 out.opened = round(preview);
 if (!preview)
     return JSON.stringify(out);
@@ -43,7 +43,7 @@ await dev.sleep(800);
 const menu = others().find(w => w.get_window_type() !== Meta.WindowType.NORMAL);
 out.menuOpen = state();
 if (menu) {
-    const r = glance._parking.drawnRect(menu);
+    const r = desk._parking.drawnRect(menu);
     dev.move(r.x + r.width / 2, r.y + r.height / 2);
     await dev.sleep(1000);
     out.onMenu = state();
@@ -60,7 +60,7 @@ await dev.sleep(1000);
 const dialog = others().find(w => w.get_title() === 'New Subcollection');
 out.dialogOpen = state();
 if (dialog) {
-    const r = glance._parking.drawnRect(dialog);
+    const r = desk._parking.drawnRect(dialog);
     dev.move(r.x + r.width / 2, r.y + r.height / 2);
     await dev.sleep(1000);
     out.onDialog = state();
@@ -73,6 +73,6 @@ if (dialog) {
 }
 dev.move(screen.width - 20, screen.height / 2);
 await dev.sleep(900);
-glance._parking.unpark(app);
+desk._parking.unpark(app);
 await dev.sleep(1200);
 return JSON.stringify(out);

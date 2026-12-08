@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.glance-gnome" path="/org/gnome/shell/extensions/glance-gnome/">
+  <!-- The path is the one from before the rename (Glance for GNOME), so
+       settings carry over. -->
+  <schema id="org.gnome.shell.extensions.messy-desk" path="/org/gnome/shell/extensions/glance-gnome/">
     <key name="park-left" type="b">
       <default>true</default>
       <summary>Park windows at the left screen edge</summary>

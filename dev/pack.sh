@@ -5,11 +5,12 @@
 set -euo pipefail
 root=$(dirname "$(readlink -f "$0")")/..
 mkdir -p "$root/dist"
+rm -f "$root/dist/"*.shell-extension.zip
 cd "$root/extension"
 extra=(--extra-source=../LICENSE)
 for f in *.js; do
     case $f in extension.js|prefs.js) ;; *) extra+=(--extra-source="$f") ;; esac
 done
 gnome-extensions pack --force --out-dir="$root/dist" \
-    --schema=schemas/org.gnome.shell.extensions.glance-gnome.gschema.xml "${extra[@]}" .
+    --schema=schemas/org.gnome.shell.extensions.messy-desk.gschema.xml "${extra[@]}" .
 ls "$root/dist/"*.shell-extension.zip

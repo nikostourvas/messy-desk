@@ -44,6 +44,6 @@ const demo = {
         await dev.sleep(1000);
         caption(null);
         await dev.sleep(400);
-        return [glance._parking.isStashed(notes), glance._parking.isParked(calculator)].join();
+        return [desk._parking.isStashed(notes), desk._parking.isParked(calculator)].join();
     },
 };

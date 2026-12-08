@@ -97,7 +97,7 @@ export class MinimizeParks {
         const edge = this._edgeFor(window, monitor);
         if (edge === null)
             return;
-        console.debug(`glance: ${window.get_title()}: minimized, park it instead`);
+        console.debug(`messy-desk: ${window.get_title()}: minimized, park it instead`);
         window.unminimize();
         // Once Mutter is done minimizing it (with Super+H, it may give the
         // window focus again on the way).

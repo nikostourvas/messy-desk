@@ -53,7 +53,7 @@ export class TilingAssistant {
             if (schema)
                 this._settings = new Gio.Settings({settings_schema: schema});
         } catch (e) {
-            console.warn(`glance: can't read Tiling Assistant's settings: ${e.message}`);
+            console.warn(`messy-desk: can't read Tiling Assistant's settings: ${e.message}`);
         }
         return this._settings;
     }

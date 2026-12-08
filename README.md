@@ -1,7 +1,15 @@
-# Glance for GNOME
+# Messy Desk
 
-An experiment in window management for GNOME Shell, inspired by Scott
-Jenson's [Glance](https://github.com/scottjenson/Glance) for KDE Plasma.
+An experiment in window management for GNOME Shell where windows are never
+buried: like papers on a messy desk, they get pushed aside, not stacked out
+of sight. It is the opposite of a tiling window manager: windows keep their
+size and go where you put them, and what would cover them moves them aside
+instead, as small, live tiles at the screen edges.
+
+Messy Desk started from Scott Jenson's
+[Glance](https://github.com/scottjenson/Glance) for KDE Plasma and was
+called Glance for GNOME at first. It has since gone its own way (see
+[Differences from Glance](#differences-from-glance)).
 
 The middle of the screen is where you work. This extension treats the edges
 as a place to keep windows you still want at hand: drag a window to a side
@@ -129,7 +137,7 @@ Calendar again puts every window back](docs/tiling.gif)
 ## Settings
 
 In the extension's preferences (the Extensions app, Extension Manager, or
-`gnome-extensions prefs glance-gnome@nikostourvas.github.io`), in tabs.
+`gnome-extensions prefs messy-desk@nikostourvas.github.io`), in tabs.
 
 **Parking:**
 
@@ -218,25 +226,33 @@ update of the extension.
 
 ## Installing
 
-From a [release](https://github.com/nikostourvas/glance-gnome/releases):
-download `glance-gnome@nikostourvas.github.io.shell-extension.zip` and run
+From a [release](https://github.com/nikostourvas/messy-desk/releases):
+download `messy-desk@nikostourvas.github.io.shell-extension.zip` and run
 
-    gnome-extensions install --force glance-gnome@nikostourvas.github.io.shell-extension.zip
+    gnome-extensions install --force messy-desk@nikostourvas.github.io.shell-extension.zip
 
 From source:
 
-    git clone https://github.com/nikostourvas/glance-gnome.git
-    cd glance-gnome
+    git clone https://github.com/nikostourvas/messy-desk.git
+    cd messy-desk
     dev/install.sh
 
 Then log out and back in (GNOME on Wayland loads new extensions at login)
 and enable it:
 
-    gnome-extensions enable glance-gnome@nikostourvas.github.io
+    gnome-extensions enable messy-desk@nikostourvas.github.io
 
 or with the Extensions app or Extension Manager. To update, install again
 and log out and back in. To remove it:
-`gnome-extensions uninstall glance-gnome@nikostourvas.github.io`.
+`gnome-extensions uninstall messy-desk@nikostourvas.github.io`.
+
+**Coming from Glance for GNOME?** It is the same extension, renamed, and
+installs alongside the old one. Remove the old one first (`dev/install.sh`
+does this for you):
+
+    gnome-extensions uninstall glance-gnome@nikostourvas.github.io
+
+Your settings carry over.
 
 ## Compatibility
 
@@ -328,7 +344,7 @@ Each nested session has its own settings, extensions and session bus under
 what Super does, since the desktop around it keeps Super + clicks for
 itself. `dev/devhelper` (loaded only there) enables `dev/eval.sh` and
 provides a virtual pointer for scripted drags. Log:
-`dev/state/<window|headless>/shell.log` (lines start `glance:`).
+`dev/state/<window|headless>/shell.log` (lines start `messy-desk:`).
 
 ## Issues and requests
 

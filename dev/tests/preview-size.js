@@ -4,7 +4,7 @@
 // parked too, previews at 1:1. Needs Text Editor and Calculator open
 // (dev/open.sh gnome-text-editor, gnome-calculator).
 // Run: NESTED=headless dev/eval.sh "$(cat dev/tests/preview-size.js)"
-const glance = Main.extensionManager.lookup('glance-gnome@nikostourvas.github.io').stateObj;
+const desk = Main.extensionManager.lookup('messy-desk@nikostourvas.github.io').stateObj;
 const byClass = c => global.get_window_actors().map(a => a.meta_window).find(w => w.get_wm_class() === c);
 const editor = byClass('org.gnome.TextEditor');
 const calc = byClass('org.gnome.Calculator');
@@ -24,14 +24,14 @@ await dev.sleep(600);
 out.editorFrame = frame(editor);
 
 for (const [name, w] of [['editor', editor], ['calc', calc]]) {
-    glance._parking.toParking(w, 0 /* G.Edge.LEFT */, 0);
+    desk._parking.toParking(w, 0 /* G.Edge.LEFT */, 0);
     await dev.sleep(1000);
 }
 for (const [name, w] of [['editor', editor], ['calc', calc]]) {
-    const tile = glance._parking.get(w).aside ?? glance._parking.get(w).shown;
+    const tile = desk._parking.get(w).aside ?? desk._parking.get(w).shown;
     dev.move(tile.x + tile.width / 2, tile.y + tile.height / 2);
     await dev.sleep(1000);
-    const preview = glance._parking.get(w).preview;
+    const preview = desk._parking.get(w).preview;
     out[name] = {
         preview: preview && [preview.x, preview.y, preview.width, preview.height],
         frame: frame(w),
@@ -41,9 +41,9 @@ for (const [name, w] of [['editor', editor], ['calc', calc]]) {
     // Off it (it covers the middle).
     dev.move(screen.width - 20, screen.height / 2);
     await dev.sleep(900);
-    out[name].closed = !glance._parking.get(w).preview;
+    out[name].closed = !desk._parking.get(w).preview;
 }
 for (const w of [editor, calc])
-    glance._parking.unpark(w);
+    desk._parking.unpark(w);
 await dev.sleep(1500);
 return JSON.stringify(out);
