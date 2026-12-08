@@ -44,6 +44,16 @@
       <summary>Park windows a moved window buries</summary>
       <description>Moving or resizing a window by hand so that another one shows less than a 32 px strip (when it showed more) parks that one. The moved window stays where it was put. Raising a window doesn't count.</description>
     </key>
+    <key name="tile-attention" type="b">
+      <default>true</default>
+      <summary>Ring a tile that asks for attention</summary>
+      <description>A tile whose window asks for attention (GNOME's "is ready", or an urgent window) gets a ring in the accent color until it gets it.</description>
+    </key>
+    <key name="tile-title-dot" type="b">
+      <default>true</default>
+      <summary>Dot a tile whose title changed</summary>
+      <description>A tile whose window's title changed since it was last looked at (previewed, unparked or focused) gets a dot on its icon, as a chat or mail window's title does with news.</description>
+    </key>
     <key name="patch-overview" type="b">
       <default>true</default>
       <summary>Show parked windows as tiles in the overview and workspace switches</summary>

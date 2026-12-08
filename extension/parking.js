@@ -72,7 +72,7 @@ export class ParkedWindows {
         // (going back to full size, until restoreBy), and the glide
         // (animating, from, current, start).
         this._parked = new Map();
-        this._icons = new TileIcons();
+        this._icons = new TileIcons(settings);
         this._dirty = new Set();
         this._later = 0;
         this._timeouts = new Set();
@@ -125,6 +125,12 @@ export class ParkedWindows {
         this._timeouts.forEach(id => GLib.source_remove(id));
         for (const window of [...this._parked.keys()])
             this._restoreNow(window);
+        this._icons.destroy();
+    }
+
+    // The marks `window`'s tile shows (see TileIcons.marks).
+    marks(window) {
+        return this._icons.marks(window);
     }
 
     get(window) {

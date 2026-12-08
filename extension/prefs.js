@@ -59,6 +59,20 @@ export default class MessyDeskPreferences extends ExtensionPreferences {
             'The most room a tile takes along its edge, in pixels: its height at the left and ' +
             'right, its width at the top and bottom. Tiles are at most 180 px either way.',
             60, 180, 10, 0));
+        const attention = new Adw.SwitchRow({
+            title: 'Ring a tile that asks for attention',
+            subtitle: 'A ring in the accent color, until the window gets it (GNOME\'s "is ready", or an ' +
+                'urgent window).',
+        });
+        settings.bind('tile-attention', attention, 'active', Gio.SettingsBindFlags.DEFAULT);
+        tiles.add(attention);
+        const titleDot = new Adw.SwitchRow({
+            title: 'Dot a tile whose title changed',
+            subtitle: 'Since you last looked at it (previewed, unparked or focused), as a chat or mail ' +
+                'window\'s title does with news.',
+        });
+        settings.bind('tile-title-dot', titleDot, 'active', Gio.SettingsBindFlags.DEFAULT);
+        tiles.add(titleDot);
         page.add(tiles);
 
         const minimize = new Adw.PreferencesGroup({title: 'Minimizing and Maximizing'});

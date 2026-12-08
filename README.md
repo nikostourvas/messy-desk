@@ -55,6 +55,12 @@ Key mechanics:
   together, down to two thirds of their size, and beyond that overlap them
   evenly, so every tile stays on screen with a part showing. Each tile
   shows its app's icon, as the overview does.
+- **Tiles tell you what happened meanwhile:** a tile whose window asks for
+  attention (GNOME's "is ready", or an urgent window) gets a ring in the
+  accent color until you go to it, and one whose title changed since you
+  last looked at it (previewed, unparked or focused it) gets a dot on its
+  icon, as a chat or mail window's title does with news. Both can be
+  turned off (see Settings).
 - **Tiles stay usable.** You can click, type and scroll in them, and their
   menus open. The app keeps its size; it is only drawn small.
 - **Hover over a tile to read it:** it grows in place to the window's full
@@ -171,6 +177,10 @@ In the extension's preferences (the Extensions app, Extension Manager, or
   edge, in pixels (60-180, default 120): its height in a column at the
   left or right, its width in a row at the top or bottom. Lower it to fit
   more tiles on an edge; at 180, only the 180 px limit applies.
+- **Ring a tile that asks for attention** (on by default), until the
+  window gets it.
+- **Dot a tile whose title changed** since you last looked at it (on by
+  default). Turn it off if an app of yours changes its title all the time.
 - **Minimize parks windows** (on by default): minimizing a window (its
   minimize button, Super+H, a dock) parks it instead of hiding it, at the
   nearer side edge parking is on at, or the nearer of the top and bottom if
