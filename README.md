@@ -89,6 +89,11 @@ Key mechanics:
   rule where it comes back. One that would come back covered by a window
   opened (or unparked) meanwhile moves to where it shows, or stays parked.
   Undoing a declutter still puts everything back exactly as it was.
+- **Moving a window by hand parks what it buries:** moving or resizing a
+  window so that another one shows less than a 32 px strip (when it showed
+  more) parks that one; the moved window stays where you put it. A strip
+  is enough here, so overlapping windows on purpose is fine. Raising a
+  window doesn't count. This can be turned off (see Settings).
 - **Each workspace has its own tiles** (windows shown on all workspaces join
   the current one's). Switching workspaces, tiles slide along as tiles; in
   the overview, a parked window grows out of its edge into the grid and
@@ -177,6 +182,9 @@ In the extension's preferences (the Extensions app, Extension Manager, or
   once.
 - **Make room for windows coming back** (on by default): the same for a
   window unparked, or brought back after a maximize.
+- **Park windows a moved window buries** (on by default): moving or
+  resizing a window by hand so that another shows less than a 32 px strip
+  parks that one.
 - **Edge zone width:** how close to an edge the pointer must come, in
   percent of the screen width (1-20%, default 2%), for a dragged window to
   shrink and park.

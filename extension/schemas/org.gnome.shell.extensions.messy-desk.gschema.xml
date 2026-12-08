@@ -39,6 +39,11 @@
       <summary>Make room for windows coming back</summary>
       <description>A window unparked, or brought back when the maximized window that parked it is unmaximized, keeps the windows it comes back over in sight as a new window does: it moves to the nearest place where they keep what they show, or, with no such place, the windows it would cover too much are parked. One that would come back covered by a window opened meanwhile stays parked. Undoing a declutter is exact.</description>
     </key>
+    <key name="room-for-moved-windows" type="b">
+      <default>true</default>
+      <summary>Park windows a moved window buries</summary>
+      <description>Moving or resizing a window by hand so that another one shows less than a 32 px strip (when it showed more) parks that one. The moved window stays where it was put. Raising a window doesn't count.</description>
+    </key>
     <key name="patch-overview" type="b">
       <default>true</default>
       <summary>Show parked windows as tiles in the overview and workspace switches</summary>

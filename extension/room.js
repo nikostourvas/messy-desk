@@ -16,7 +16,11 @@
 // (ParkedWindows.unpark), and those brought back when the maximized window
 // that parked them is unmaximized (Declutter.bringBack); one that would
 // come back covered stays parked. Undoing a declutter puts everything back
-// exactly as it was.
+// exactly as it was. And to windows moved or resized by hand (setting
+// room-for-moved-windows, on by default), but they stay where they were
+// put: the windows they bury (leave less than G.minVisible showing, when
+// they showed more before the move) are parked. Raising a window doesn't
+// count: what it covers where it was is left as it is.
 
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
@@ -31,6 +35,11 @@ import {screenOf} from './parking.js';
 const SETTLE = 200;
 // How long after the extension starts new windows are left as they are (ms).
 const STARTUP = 10000;
+// How far the pointer must move in a grab (px) for a move or resize by hand:
+// a Super+click is a grab too (see Declutter).
+const DRAGGED = 4;
+// Grab ops from the keyboard (Mutter's META_GRAB_OP_WINDOW_FLAG_KEYBOARD).
+const KEYBOARD = 0x100;
 
 function now() {
     return GLib.get_monotonic_time() / 1000;
@@ -52,7 +61,13 @@ export class KeepInSight {
         this._timeouts = new Set();
         // New windows shown while the overview is open, for when it closes.
         this._waiting = new Set();
-        global.display.connectObject('window-created', (display, window) => this._created(window), this);
+        // The window moved or resized by hand, and where it was drawn.
+        this._grab = null;
+        global.display.connectObject(
+            'window-created', (display, window) => this._created(window),
+            'grab-op-begin', (display, window, op) => this._grabBegun(window, op),
+            'grab-op-end', (display, window) => this._grabEnded(window),
+            this);
         // For unpark and bringBack.
         parking.room = this;
         Main.overview.connectObject('hidden', () => {
@@ -109,13 +124,56 @@ export class KeepInSight {
             this._waiting.add(window);
             return;
         }
-        if (window.get_window_type() !== Meta.WindowType.NORMAL || window.get_transient_for() ||
-            window.is_skip_taskbar() || !window.allows_move() || window.minimized ||
-            window.get_maximize_flags() !== 0 || window.is_fullscreen() || window.is_above() ||
-            this._parking.get(window) || Main.sessionMode.isLocked ||
-            !window.located_on_workspace(global.workspace_manager.get_active_workspace()))
+        if (this._applies(window) && !this._parking.get(window))
+            this.makeRoom(window);
+    }
+
+    // Whether room is made for `window`: an app's own (not a dialog), not
+    // minimized, maximized, fullscreen or kept on top, on the active
+    // workspace.
+    _applies(window) {
+        return window.get_window_type() === Meta.WindowType.NORMAL && !window.get_transient_for() &&
+            !window.is_skip_taskbar() && window.allows_move() && !window.minimized &&
+            window.get_maximize_flags() === 0 && !window.is_fullscreen() && !window.is_above() &&
+            !Main.sessionMode.isLocked &&
+            window.located_on_workspace(global.workspace_manager.get_active_workspace());
+    }
+
+    _grabBegun(window, op) {
+        // Where it was, unless maximized or fullscreen (then nothing it
+        // covers at the end counts as covered by the move).
+        const [x, y] = global.get_pointer();
+        this._grab = window && op & Meta.GrabOp.WINDOW_BASE
+            ? {window, x, y, keyboard: !!(op & KEYBOARD),
+                was: window.get_maximize_flags() === 0 && !window.is_fullscreen()
+                    ? this._parking.drawnRect(window) : null}
+            : null;
+    }
+
+    _grabEnded(window) {
+        const grab = this._grab;
+        this._grab = null;
+        const [x, y] = global.get_pointer();
+        if (window && grab?.window === window && this._settings.get_boolean('room-for-moved-windows') &&
+            (grab.keyboard || Math.hypot(x - grab.x, y - grab.y) >= DRAGGED))
+            this._after(SETTLE, () => this._moved(window, grab.was));
+    }
+
+    // A window moved or resized by hand, `was` drawn there before (once
+    // dropped: parked, kept out of the tiles' strips, see drag.js and
+    // struts.js): the windows it buries are parked (see plan, `stay`).
+    _moved(window, was) {
+        if (!window.get_compositor_private() || !this._settings.get_boolean('room-for-moved-windows') ||
+            this._parking.isParked(window) || this._parking.isStashed(window) || !this._applies(window))
             return;
-        this.makeRoom(window);
+        const parked = this._parking.get(window);
+        const rect = parked?.restoring ? G.rect(parked.shown) : G.rect(window.get_frame_rect());
+        if (was && G.near(was.x, rect.x) && G.near(was.y, rect.y) && G.near(was.width, rect.width) &&
+            G.near(was.height, rect.height))
+            return;
+        const monitor = this._parking.monitorOf(window);
+        const {park} = this.plan([{window, rect}], monitor, {stay: true, before: was && new Map([[window, was]])});
+        this.parkAll(park, monitor);
     }
 
     // Whether windows coming back from parking make room (see plan).
@@ -132,10 +190,13 @@ export class KeepInSight {
     // what it would with only comers over it. Else it goes to the nearest
     // place where it does (G.freeSpot); else, if it covers others too much,
     // they are to be parked, and if it is the one covered, it is. `ignore`:
-    // windows left out (one unmaximizing, its size not yet known). Returns
-    // {places: Map of each comer to its rect (null: to be parked), park:
-    // other windows to park}.
-    plan(comers, monitor, {ignore = [], top = false} = {}) {
+    // windows left out (one unmaximizing, its size not yet known). With
+    // `stay` (moved there by hand), the comers stay where they were put, and
+    // only windows they bury (leave less than G.minVisible showing) are to
+    // be parked; `before`: where comers were (a Map), counted as covering
+    // the others there. Returns {places: Map of each comer to its rect
+    // (null: to be parked), park: other windows to park}.
+    plan(comers, monitor, {ignore = [], top = false, stay = false, before = null} = {}) {
         const area = roomOf(monitor);
         const planned = new Map(comers.map(({window, rect}) => [window, G.rect(rect)]));
         let stack = this._stack().filter(w => !ignore.includes(w));
@@ -145,13 +206,19 @@ export class KeepInSight {
             !w.is_skip_taskbar() && !this._parking.isParked(w) && this._parking.monitorOf(w) === monitor);
         const drawn = new Map(stack.map(w => [w, planned.get(w) ?? this._parking.drawnRect(w)]));
         // What each must keep showing: one already there what it shows
-        // without the comers, a comer what it shows with only comers over it.
+        // without the comers (or with them where they were), a comer what it
+        // shows with only comers over it.
+        const keepOf = stay ? shown => shown >= G.minVisible ? G.minVisible : 0 : G.keepShowing;
         const need = new Map();
         stack.forEach((w, i) => {
-            if (counts(w)) {
-                const over = stack.slice(i + 1).filter(o => planned.has(o) === planned.has(w));
-                need.set(w, G.keepShowing(G.visibleSize(drawn.get(w), over.map(o => drawn.get(o)), area)));
-            }
+            if (!counts(w))
+                return;
+            const above = stack.slice(i + 1);
+            const over = planned.has(w)
+                ? above.filter(o => planned.has(o)).map(o => drawn.get(o))
+                : [...above.filter(o => !planned.has(o)).map(o => drawn.get(o)),
+                    ...above.filter(o => before?.get(o)).map(o => before.get(o))];
+            need.set(w, keepOf(G.visibleSize(drawn.get(w), over, area)));
         });
         const places = new Map();
         const park = new Set();
@@ -170,6 +237,14 @@ export class KeepInSight {
             }));
             const self = {covers: stack.slice(i + 1).filter(o => !gone(o)).map(rectOf), need: need.get(window)};
             const covered = r => keep.filter(k => G.visibleSize(k.rect, [...k.covers, r], area) < k.need);
+            if (stay) {
+                const under = covered(rect).map(k => k.window).filter(w => !planned.has(w));
+                if (under.length)
+                    console.debug(`messy-desk: ${window.get_title()}: moved, park the ${under.length} it buries`);
+                places.set(window, rect);
+                under.forEach(w => park.add(w));
+                continue;
+            }
             const shows = r => G.visibleSize(r, self.covers, area) >= self.need;
             if (shows(rect) && !covered(rect).length) {
                 places.set(window, rect);

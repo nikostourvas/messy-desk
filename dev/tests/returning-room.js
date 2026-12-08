@@ -28,11 +28,15 @@ const shows = (w, over) => Math.round(G.visibleSize(frame(w), over.map(frame), r
 const out = {};
 
 const reset = async () => {
+    // Unparked as they were, nothing else parked for them.
+    const returning = settings.get_boolean('room-for-returning-windows');
+    settings.set_boolean('room-for-returning-windows', false);
     for (const w of all()) {
         parking.get(w) && parking.unpark(w);
         if (w.get_maximize_flags())
             w.unmaximize();
     }
+    settings.set_boolean('room-for-returning-windows', returning);
     await dev.sleep(1500);
     const r = room();
     const c = calc.get_frame_rect();
