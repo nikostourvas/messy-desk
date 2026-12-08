@@ -77,10 +77,12 @@ exec dbus-run-session -- bash -c '
     dconf write /org/gnome/shell/enabled-extensions "[$enabled]"
     dconf write /org/gnome/shell/welcome-dialog-last-shown-version "\"999\""
     dconf write /org/gnome/desktop/interface/enable-hot-corners false
-    # The desktop around a nested window keeps Super+clicks for itself, so
-    # there Alt moves windows, and does the Super+click gestures.
+    # The desktop around a nested window keeps Super+clicks and Super+H for
+    # itself, so there Alt moves windows, does the Super+click gestures and,
+    # with H, minimizes.
     if [ "${NESTED:-window}" = window ]; then
         dconf write /org/gnome/desktop/wm/preferences/mouse-button-modifier "\"<Alt>\""
+        dconf write /org/gnome/desktop/wm/keybindings/minimize "[\"<Super>h\", \"<Alt>h\"]"
     fi
     dconf reset /org/gnome/shell/disabled-extensions
     # The file indexer would crawl the real home folder.
