@@ -17,6 +17,11 @@
       <default>false</default>
       <summary>Park windows at the bottom screen edge</summary>
     </key>
+    <key name="minimize-parks" type="b">
+      <default>true</default>
+      <summary>Minimizing a window parks it</summary>
+      <description>The minimize button and Super+H park a window at the nearest side edge parking is on at (else at the top or bottom) instead of hiding it. A tile, a fullscreen window or a dialog minimizes as usual.</description>
+    </key>
     <key name="patch-overview" type="b">
       <default>true</default>
       <summary>Show parked windows as tiles in the overview and workspace switches</summary>

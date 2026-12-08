@@ -57,6 +57,11 @@ Key mechanics:
 - **Shake a window** from side to side while dragging it, and every other
   window is stashed at the sides, where stashing is on and they all fit
   whole there, or else parked.
+- **Minimizing a window parks it** (with its minimize button, if shown, or
+  Super+H): at the nearer side edge parking is on at, at its place along
+  it, with no minimize animation. A maximized window parks at its own
+  size. A tile still minimizes as usual. This can be turned off (see
+  Settings).
 - **Each workspace has its own tiles** (windows shown on all workspaces join
   the current one's). Switching workspaces, tiles slide along as tiles; in
   the overview, a parked window grows out of its edge into the grid and
@@ -128,6 +133,11 @@ In the extension's preferences (the Extensions app, Extension Manager, or
   edge, in pixels (60-180, default 120): its height in a column at the
   left or right, its width in a row at the top or bottom. Lower it to fit
   more tiles on an edge; at 180, only the 180 px limit applies.
+- **Minimize parks windows** (on by default): minimizing a window (its
+  minimize button, Super+H, a dock) parks it instead of hiding it, at the
+  nearer side edge parking is on at, or the nearer of the top and bottom if
+  neither side is. A tile, a fullscreen window or a dialog minimizes as
+  usual, and so does every window with this off.
 - **Edge zone width:** how close to an edge the pointer must come, in
   percent of the screen width (1-20%, default 2%), for a dragged window to
   shrink and park.
@@ -256,7 +266,7 @@ preview's way, centers a Super+double-clicked window (filling half the
 screen and stashing the rest, as Glance's double-click does, is
 Super+triple-click here, always the left half, with the rest in a grid
 beside it), and can park at the top and bottom. Left out: tilted tiles,
-grabbing tiles anywhere without Super, minimize = park, Meta+arrows,
+grabbing tiles anywhere without Super, Meta+arrows,
 Meta+drag acceleration, Meta+wheel, the Alt+Tab map and clips.
 
 ## Under the hood

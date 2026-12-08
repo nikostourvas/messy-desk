@@ -61,6 +61,17 @@ export default class GlancePreferences extends ExtensionPreferences {
             60, 180, 10, 0));
         page.add(tiles);
 
+        const minimize = new Adw.PreferencesGroup({title: 'Minimizing'});
+        const parks = new Adw.SwitchRow({
+            title: 'Minimize parks windows',
+            subtitle: 'The minimize button and Super+H park a window at the nearest side edge parking ' +
+                'is on at (else at the top or bottom) instead of hiding it, as in Glance. A tile, a ' +
+                'fullscreen window or a dialog minimizes as usual.',
+        });
+        settings.bind('minimize-parks', parks, 'active', Gio.SettingsBindFlags.DEFAULT);
+        minimize.add(parks);
+        page.add(minimize);
+
         const zone = new Adw.PreferencesGroup({title: 'Dragging'});
         zone.add(this._spinRow(settings, 'zone-percent', 'Edge zone width',
             'How close to an edge the pointer must come for a dragged window to shrink to tile ' +

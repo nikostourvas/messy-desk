@@ -77,7 +77,7 @@ function isAbout(r, place) {
 }
 
 // Resolves once the window has a new size (or after `ms`).
-function sizeChanged(window, ms = 500) {
+export function sizeChanged(window, ms = 500) {
     return new Promise(resolve => {
         let id = 0;
         const done = () => {

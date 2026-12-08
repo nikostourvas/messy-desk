@@ -11,6 +11,7 @@
 // - previews.js: hovering a tile grows it.
 // - declutter.js: Super+double-click centers a window or parks everything;
 //   shaking parks the other windows.
+// - minimize.js: minimizing a window parks it.
 // - geometry.js: the rules, as pure functions.
 // - config.js: the settings (prefs.js edits them).
 // - compat.js: sharing the screen edges with Tiling Assistant.
@@ -27,6 +28,7 @@ import {WindowDrag} from './drag.js';
 import {CloseAnimations, Popups} from './draw.js';
 import {ShellPatches} from './overview.js';
 import {ParkedWindows} from './parking.js';
+import {MinimizeParks} from './minimize.js';
 import {HoverPreviews} from './previews.js';
 import {TileStruts} from './struts.js';
 
@@ -49,9 +51,12 @@ export default class GlanceExtension extends Extension {
         this._tilingAssistant = new TilingAssistant();
         this._drag = new WindowDrag(this._parking, this._declutter, this._settings, this._tilingAssistant);
         this._previews = new HoverPreviews(this._parking);
+        this._minimize = new MinimizeParks(this._parking, this._settings);
     }
 
     disable() {
+        this._minimize.destroy();
+        this._minimize = null;
         this._previews.destroy();
         this._drag.destroy();
         this._tilingAssistant.destroy();
