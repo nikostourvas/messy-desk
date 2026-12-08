@@ -42,6 +42,11 @@ export const wellVisible = 120;
 // top and at the bottom.
 export const Edge = {LEFT: 0, RIGHT: 1, TOP: 2, BOTTOM: 3};
 
+// The edge across the screen from `edge`.
+export function opposite(edge) {
+    return {[Edge.LEFT]: Edge.RIGHT, [Edge.RIGHT]: Edge.LEFT, [Edge.TOP]: Edge.BOTTOM, [Edge.BOTTOM]: Edge.TOP}[edge];
+}
+
 export function isRow(edge) {
     return edge === Edge.TOP || edge === Edge.BOTTOM;
 }
@@ -173,6 +178,46 @@ export function crowdedLine(lengths, length) {
         return at;
     });
     return {scale, starts};
+}
+
+// Whether tiles of natural `lengths` fit in a line of `length`, arrangeGap
+// apart, at their size.
+export function lineFits(lengths, length) {
+    return lengths.reduce((a, b) => a + b, 0) + arrangeGap * Math.max(0, lengths.length - 1) <= length + 0.5;
+}
+
+// A line of tiles of `lengths` that fit in `length` (see lineFits), each
+// wanting to start at `wanted[i]` (from the line's start; in this order
+// along it): where each starts, arrangeGap apart, inside the line, moved as
+// little as can be (least squares, each move counted `weights[i]` times: a
+// heavier tile moves less). Tiles that don't touch stay where they want.
+export function stableLine(lengths, wanted, weights, length) {
+    const offsets = [];
+    let offset = 0;
+    for (const l of lengths) {
+        offsets.push(offset);
+        offset += l + arrangeGap;
+    }
+    const span = Math.max(0, offset - arrangeGap);
+    // Each start less its offset may only grow along the line: pool
+    // adjacent violators (weighted isotonic regression), then keep all in.
+    const blocks = [];
+    wanted.forEach((w, i) => {
+        blocks.push({value: w - offsets[i], weight: weights[i], count: 1});
+        while (blocks.length > 1 && blocks.at(-2).value > blocks.at(-1).value) {
+            const b = blocks.pop();
+            const a = blocks.at(-1);
+            a.value = (a.value * a.weight + b.value * b.weight) / (a.weight + b.weight);
+            a.weight += b.weight;
+            a.count += b.count;
+        }
+    });
+    const starts = [];
+    for (const {value, count} of blocks) {
+        for (let k = 0; k < count; k++)
+            starts.push(clamp(value, 0, Math.max(0, length - span)) + offsets[starts.length]);
+    }
+    return starts;
 }
 
 // Of `edges`, the one nearest the middle of `r` on `screen` (null if none).

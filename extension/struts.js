@@ -10,8 +10,9 @@
 // strips (shellWorkArea). Mutter keeps windows out of a strut when it
 // places or maximizes them, not when the user moves them, so a window moved
 // or resized over a strip, or over one when its tiles come, is moved out of
-// it here (_clear). Mutter ignores a strut at an edge another monitor
-// adjoins, so tiles there get none.
+// it here (_clear); windows moved out as tiles come then keep each other in
+// sight (KeepInSight.pushed). Mutter ignores a strut at an edge another
+// monitor adjoins, so tiles there get none.
 
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
@@ -50,6 +51,9 @@ export class TileStruts {
         this._clearLater = 0;
         // The window a grab moves or resizes, and its frame before.
         this._grab = null;
+        // Where windows on the active workspace were drawn before its strips
+        // changed (for KeepInSight.pushed), until they are cleared of them.
+        this._before = null;
 
         const self = this;
         const proto = Meta.Workspace.prototype;
@@ -81,6 +85,7 @@ export class TileStruts {
 
     destroy() {
         this._parking.onTilesChanged = null;
+        this._before = null;
         global.workspace_manager.disconnectObject(this);
         global.display.disconnectObject(this);
         if (this._later)
@@ -182,10 +187,15 @@ export class TileStruts {
             if (!all.includes(workspace))
                 this._given.delete(workspace);
         }
+        const active = global.workspace_manager.get_active_workspace();
         for (const workspace of all) {
             const ours = this._ours(workspace);
             if (this._given.get(workspace) !== JSON.stringify(ours)) {
                 console.debug(`messy-desk: room for tiles on workspace ${workspace.index()}: ${ours.length} strips`);
+                if (workspace === active)
+                    this._before ??= new Map(global.get_window_actors().map(a => a.meta_window)
+                        .filter(w => w.located_on_workspace(active) && !this._parking.get(w))
+                        .map(w => [w, this._parking.drawnRect(w)]));
                 this._give(workspace, ours);
             }
         }
@@ -219,6 +229,10 @@ export class TileStruts {
             this._clearLater = 0;
             for (const actor of global.get_window_actors())
                 this._clear(actor.meta_window, false);
+            const before = this._before;
+            this._before = null;
+            if (before)
+                this._parking.room?.pushed(before);
             return false;
         });
     }

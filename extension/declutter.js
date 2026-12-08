@@ -677,7 +677,7 @@ export class Declutter {
                 window.maximize();
             } else if (current || !G.near(frameRect(window).x, frame.x) || !G.near(frameRect(window).y, frame.y) ||
                        !G.near(frameRect(window).width, frame.width) || !G.near(frameRect(window).height, frame.height)) {
-                this._parking.release(window); // a tile's line closes up
+                this._parking.release(window); // a tile leaves its line
                 this._parking.restore(window, frame, {width: frame.width, height: frame.height},
                     last.monitor, from);
             }

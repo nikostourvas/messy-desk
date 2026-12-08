@@ -47,11 +47,14 @@ Key mechanics:
   shrinks around the pointer, the closer to the edge the smaller.
 - **Dropping it in the zone parks it** as a tile, at most 180 px on its
   longer side and 120 px along its edge (see Settings), whatever the
-  window's shape. The tiles of each edge keep to a centered line, which
-  rearranges itself as windows come and go. A line too long for its edge
-  shrinks its tiles together, down to two thirds of their size, and beyond
-  that overlaps them evenly, so every tile stays on screen with a part
-  showing. Each tile shows its app's icon, as the overview does.
+  window's shape. The tiles of each edge form a line, and each tile stays
+  where it is: a new one goes where you drop it, and its neighbours move
+  aside only as far as they must; when one leaves, the others stay put. A
+  full line sends a new tile to the opposite edge, if parking is on there
+  and it has room. Only when both are full does a line shrink its tiles
+  together, down to two thirds of their size, and beyond that overlap them
+  evenly, so every tile stays on screen with a part showing. Each tile
+  shows its app's icon, as the overview does.
 - **Tiles stay usable.** You can click, type and scroll in them, and their
   menus open. The app keeps its size; it is only drawn small.
 - **Hover over a tile to read it:** it grows in place to the window's full
@@ -94,6 +97,9 @@ Key mechanics:
   more) parks that one; the moved window stays where you put it. A strip
   is enough here, so overlapping windows on purpose is fine. Raising a
   window doesn't count. This can be turned off (see Settings).
+- **Windows over a new strip of tiles** (the first tile at an edge takes a
+  strip of the screen) move out of it, and they keep each other in sight
+  as windows coming back do: each keeps what it showed before.
 - **Each workspace has its own tiles** (windows shown on all workspaces join
   the current one's). Switching workspaces, tiles slide along as tiles; in
   the overview, a parked window grows out of its edge into the grid and

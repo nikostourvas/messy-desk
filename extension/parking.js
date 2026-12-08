@@ -168,14 +168,16 @@ export class ParkedWindows {
     }
 
     // A window (parked, stashed or not) to the tiles at `edge`, keeping its
-    // place along it (or `center`). Its `origin` (see park) is where it is
-    // now if neither yet.
+    // place along it (or `center`); if that line is full, at the opposite
+    // edge, if it is on and has room (see _roomyEdge). Its `origin` (see
+    // park) is where it is now if neither yet.
     toParking(window, edge, monitor, {from, original, center, origin} = {}) {
         const parked = this._parked.get(window);
         const held = parked && !parked.restoring;
         const frame = frameRect(window);
         from ??= this.drawnRect(window);
         original ??= held ? parked.original : {width: frame.width, height: frame.height};
+        edge = this._roomyEdge(window, edge, monitor, original);
         center ??= G.lineCenter(edge, held ? parked.shown : frame);
         if (origin === undefined)
             origin = held ? parked.origin : frame;
@@ -185,9 +187,34 @@ export class ParkedWindows {
         this.park(window, place, original, monitor, {from, edge, origin});
     }
 
+    // `edge`, or, if a tile of `original` more (`window`'s) wouldn't fit in
+    // its line on the window's workspace at its size (G.lineFits), the
+    // opposite edge if parking is on there and it would fit there.
+    _roomyEdge(window, edge, monitor, original) {
+        const workspace = workspaceOf(window);
+        const screen = screenOf(monitor);
+        const area = workAreaOf(monitor);
+        const fits = e => {
+            const {size} = G.lineAxis(e);
+            const lengths = this.line(e, monitor, workspace).filter(w => w !== window).map(w => {
+                const p = this._parked.get(w);
+                return p.shown[size] * (p.baseZoom ?? p.zoom) / p.zoom;
+            });
+            const tile = G.parkingTileRect(e, original, 0, screen, area, tileLength(this._settings));
+            return G.lineFits([...lengths, tile[size]], G.lineBounds(e, screen, area).length);
+        };
+        if (fits(edge))
+            return edge;
+        const other = G.opposite(edge);
+        if (!enabledEdges(this._settings).includes(other) || !fits(other))
+            return edge;
+        console.debug(`messy-desk: ${window.get_title()}: line full, to the opposite edge`);
+        return other;
+    }
+
     // Parks a window drawn at `place` at `edge` (gliding there from `from`),
-    // its app at its full size `original`, and closes up its line of tiles;
-    // or, with `stash`, stashes it there. `origin` is where it was before it
+    // its app at its full size `original`, and makes room for it in its line
+    // of tiles; or, with `stash`, stashes it there. `origin` is where it was before it
     // was parked (null: unknown), for unpark.
     park(window, place, original, monitor, {from = place, edge, origin = null, stash = false}) {
         const screen = screenOf(monitor);
@@ -331,8 +358,8 @@ export class ParkedWindows {
         return this.line(parked.edge, parked.monitor);
     }
 
-    // Stops managing a window (a drag takes it over); the column it leaves
-    // closes ranks.
+    // Stops managing a window (a drag takes it over); the other tiles in its
+    // line stay where they are (but grow back if it was crowded).
     release(window) {
         const parked = this._parked.get(window);
         if (!parked)
@@ -345,9 +372,12 @@ export class ParkedWindows {
     }
 
     // Each edge holds its tiles on a workspace as one line (a column at a
-    // side, a row at the top or bottom), centered, ordered by where they are
-    // (an arriving window that lands on another goes after it); a line too
-    // long for its edge shrinks, then overlaps (G.crowdedLine).
+    // side, a row at the top or bottom), ordered by where they are (an
+    // arriving window that lands on another goes after it). Each stays where
+    // it is (an arriving one, where it was put), unless it would touch
+    // another: then they move apart as little as they can, the arriving one
+    // more (G.stableLine). A line too long for its edge shrinks, then
+    // overlaps (G.crowdedLine; toParking first tries the opposite edge).
     arrangeLine(edge, monitor, arriving, workspace = activeWorkspace()) {
         const {pos, size} = G.lineAxis(edge);
         const screen = screenOf(monitor);
@@ -363,11 +393,21 @@ export class ParkedWindows {
                 key += parked.shown[size] / 2;
             // Its size uncrowded (see crowdedLine).
             const natural = (parked.baseZoom ?? parked.zoom) / parked.zoom;
-            items.push({window, parked, key, width: parked.shown.width * natural, height: parked.shown.height * natural});
+            items.push({
+                window, parked, key, center: parked.shown[pos] + parked.shown[size] / 2,
+                width: parked.shown.width * natural, height: parked.shown.height * natural,
+            });
         }
         items.sort((a, b) => a.key - b.key);
 
-        const {scale, starts} = G.crowdedLine(items.map(item => item[size]), bounds.length);
+        const lengths = items.map(item => item[size]);
+        let scale = 1, starts;
+        if (G.lineFits(lengths, bounds.length)) {
+            starts = G.stableLine(lengths, items.map(item => item.center - item[size] / 2 - bounds.start),
+                items.map(item => item.window === arriving ? 1 : 3), bounds.length);
+        } else {
+            ({scale, starts} = G.crowdedLine(lengths, bounds.length));
+        }
         items.forEach(({window, parked, width: naturalWidth, height: naturalHeight}, i) => {
             const width = naturalWidth * scale;
             const height = naturalHeight * scale;
@@ -495,8 +535,8 @@ export class ParkedWindows {
 
     // Once the app has its size (or the nearest it allows: it may have a
     // minimum), the tile's home spot follows the app's size at the tile's
-    // zoom, against its edge, centered where it was; its line then closes
-    // up.
+    // zoom, against its edge, centered where it was; its neighbours in its
+    // line then move only if it touches them.
     _followApp(window, parked, frame) {
         if (parked.restoring)
             return;
@@ -540,9 +580,11 @@ export class ParkedWindows {
     }
 
     // Every tile back at its edge on the monitor its window is on now (the
-    // primary one if that is gone), each line in the same order as before,
-    // re-formed; previews close. Stashes stay as they are, moved onto that
-    // monitor's screen if they are off it.
+    // primary one if that is gone), at its size: where it was along the
+    // edge if it is on the same monitor, else spread along the line in the
+    // same order as before; each line re-formed (G.stableLine); previews
+    // close. Stashes stay as they are, moved onto that monitor's screen if
+    // they are off it.
     _relayout() {
         const lines = new Map();
         const nMonitors = global.display.get_n_monitors();
@@ -575,8 +617,10 @@ export class ParkedWindows {
             const screen = screenOf(monitor);
             const area = workAreaOf(monitor);
             const bounds = G.lineBounds(edge, screen, area);
-            items.forEach(({window, parked}, i) => {
-                const center = bounds.start + bounds.length * (i + 0.5) / items.length;
+            items.forEach(({window, parked, order}, i) => {
+                const center = parked.monitor === monitor
+                    ? order
+                    : bounds.start + bounds.length * (i + 0.5) / items.length;
                 const place = G.parkingTileRect(edge, parked.original, center, screen, area,
                     tileLength(this._settings));
                 this.park(window, place, parked.original, monitor,
