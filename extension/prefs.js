@@ -3,6 +3,7 @@
 // on the way, and credits (see config.js).
 
 import Adw from 'gi://Adw';
+import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
@@ -32,6 +33,28 @@ export default class MessyDeskPreferences extends ExtensionPreferences {
             settings.bind(`${prefix}-${edge}`, row, 'active', Gio.SettingsBindFlags.DEFAULT);
             group.add(row);
         }
+    }
+
+    // The shortcut that previews the tiles in turn (cycle-tiles); with
+    // Shift, backward (cycle-tiles-backward).
+    _shortcutRow(settings) {
+        const row = new Adw.EntryRow({
+            title: 'Preview the tiles in turn (with Shift, backward)',
+            text: settings.get_strv('cycle-tiles')[0] ?? '',
+            show_apply_button: true,
+        });
+        row.connect('apply', () => {
+            const [ok, key, mods] = Gtk.accelerator_parse(row.text);
+            if (!ok || !key) {
+                row.add_css_class('error');
+                return;
+            }
+            row.remove_css_class('error');
+            settings.set_strv('cycle-tiles', [Gtk.accelerator_name(key, mods)]);
+            settings.set_strv('cycle-tiles-backward', [Gtk.accelerator_name(key, mods | Gdk.ModifierType.SHIFT_MASK)]);
+            row.text = settings.get_strv('cycle-tiles')[0];
+        });
+        return row;
     }
 
     _spinRow(settings, key, title, subtitle, lower, upper, step, digits) {
@@ -73,6 +96,7 @@ export default class MessyDeskPreferences extends ExtensionPreferences {
         });
         settings.bind('tile-title-dot', titleDot, 'active', Gio.SettingsBindFlags.DEFAULT);
         tiles.add(titleDot);
+        tiles.add(this._shortcutRow(settings));
         page.add(tiles);
 
         const minimize = new Adw.PreferencesGroup({title: 'Minimizing and Maximizing'});

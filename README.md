@@ -152,6 +152,13 @@ Action Key" set in GNOME Tweaks):
   - Super + triple-click the main window to undo: every window goes back to
     how it was before the first triple-click.
 - **Super + drag** moves a window or tile from anywhere inside it.
+- **Super + G previews the tiles in turn** from the keyboard: the left
+  column, then the top row, the right column and the bottom row, on the
+  screen the pointer is on (Super + Shift + G goes backward). As with
+  Alt+Tab, while you hold Super, G or the arrow keys go on, Enter brings
+  the previewed window back, and Esc closes the preview. Let go of Super
+  and the preview stays open with its window focused, so you can type in
+  it; it closes when you focus another window.
 
 A Super + double-click on a window acts once the double-click time has
 passed (400 ms by default), in case a third click follows.
@@ -181,6 +188,8 @@ In the extension's preferences (the Extensions app, Extension Manager, or
   window gets it.
 - **Dot a tile whose title changed** since you last looked at it (on by
   default). Turn it off if an app of yours changes its title all the time.
+- **Preview the tiles in turn:** the shortcut (Super+G by default; with
+  Shift, backward). Type another, such as `<Super>j`, and apply it.
 - **Minimize parks windows** (on by default): minimizing a window (its
   minimize button, Super+H, a dock) parks it instead of hiding it, at the
   nearer side edge parking is on at, or the nearer of the top and bottom if

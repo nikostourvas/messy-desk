@@ -56,7 +56,7 @@ export default class MessyDeskExtension extends Extension {
         this._declutter = new Declutter(this._parking, this._settings);
         this._tilingAssistant = new TilingAssistant();
         this._drag = new WindowDrag(this._parking, this._declutter, this._settings, this._tilingAssistant);
-        this._previews = new HoverPreviews(this._parking);
+        this._previews = new HoverPreviews(this._parking, this._settings);
         this._minimize = new MinimizeParks(this._parking, this._settings);
         this._maximize = new MaximizeParks(this._declutter, this._settings);
         this._room = new KeepInSight(this._parking, this._declutter, this._settings);

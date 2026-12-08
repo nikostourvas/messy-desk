@@ -17,10 +17,22 @@
 // point of the app under the pointer is the one drawn there. It stays put
 // while a button is held, so a press, drag and release go to one place.
 // (A preview is drawn at 1:1, so its frame is simply under it.)
+//
+// From the keyboard (settings cycle-tiles, Super+G, and cycle-tiles-backward,
+// Super+Shift+G): the tiles of the pointer's monitor are previewed in turn
+// (the left column, the top row, the right column, the bottom row; Super+G
+// on, Super+Shift+G back). As with Alt+Tab, while Super is held G (or the
+// arrow keys) goes on, Enter brings the previewed window back (unparks it)
+// and Esc closes the preview, focus going back where it was; letting go of
+// Super leaves the preview open, its window focused, to work in. Such a
+// preview stays wherever the pointer is, until another window is focused
+// (or the pointer previews another tile).
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
+import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as G from './geometry.js';
@@ -39,8 +51,13 @@ function isX11(window) {
 }
 
 export class HoverPreviews {
-    constructor(parking) {
+    constructor(parking, settings) {
         this._parking = parking;
+        this._settings = settings;
+        // A preview opened from the keyboard: the window, and the one focused
+        // before the first; and the keyboard grab while Super is held.
+        this._keyboard = null;
+        this._grab = null;
         // The previewed window, the one the pointer waits on to open, and
         // the tiles moved aside for the preview.
         this._preview = null;
@@ -54,9 +71,21 @@ export class HoverPreviews {
         this._closeTimer = 0;
         global.backend.get_cursor_tracker().connectObject(
             'position-invalidated', () => this._update(), this);
+        global.display.connectObject('notify::focus-window', () => this._focusChanged(), this);
+        // The handler gets the binding last (after the key event, which
+        // GNOME versions pass or not).
+        const binding = args => args.find(a => a instanceof Meta.KeyBinding) ?? null;
+        Main.wm.addKeybinding('cycle-tiles', settings, Meta.KeyBindingFlags.NONE, Shell.ActionMode.NORMAL,
+            (...args) => this._cycle(false, binding(args)));
+        Main.wm.addKeybinding('cycle-tiles-backward', settings, Meta.KeyBindingFlags.NONE, Shell.ActionMode.NORMAL,
+            (...args) => this._cycle(true, binding(args)));
     }
 
     destroy() {
+        Main.wm.removeKeybinding('cycle-tiles');
+        Main.wm.removeKeybinding('cycle-tiles-backward');
+        this._endGrab();
+        global.display.disconnectObject(this);
         global.backend.get_cursor_tracker().disconnectObject(this);
         for (const w of this._watched)
             w.disconnectObject(this);
@@ -66,7 +95,7 @@ export class HoverPreviews {
         this._stopOpen();
         this._stopClose();
         this._clearAside();
-        this._preview = this._candidate = null;
+        this._preview = this._candidate = this._keyboard = null;
     }
 
     // The previewed window, if it still is one (a drag or close ends it
@@ -76,6 +105,8 @@ export class HoverPreviews {
             this._preview = null;
             this._clearAside();
         }
+        if (this._keyboard && this._keyboard.window !== this._preview)
+            this._keyboard = null;
         return this._preview;
     }
 
@@ -205,7 +236,8 @@ export class HoverPreviews {
         if (!icon) {
             this._stopOpen();
             this._candidate = null;
-            if (preview && !this._closeTimer)
+            // A keyboard preview stays wherever the pointer is.
+            if (preview && !this._closeTimer && this._keyboard?.window !== preview)
                 this._closeTimer = this._after(G.previewGrace, () => {
                     this._closeTimer = 0;
                     const current = this._current();
@@ -238,8 +270,9 @@ export class HoverPreviews {
     // ParkedWindows.setPreview), against its edge, centered along it on its
     // spot (where it is now, home or aside), but moved to leave room for at
     // least one tile of its line on each side, as long as the pointer stays
-    // on it; on whole pixels, so the frame can go there too.
-    _previewRect(window) {
+    // on it (unless opened from the keyboard); on whole pixels, so the frame
+    // can go there too.
+    _previewRect(window, keyboard = false) {
         const parked = this._parking.get(window);
         const {edge} = parked;
         const screen = screenOf(parked.monitor);
@@ -270,20 +303,24 @@ export class HoverPreviews {
         let start = spot[pos] + spot[size] / 2 - rect[size] / 2;
         if (low <= high)
             start = G.clamp(start, low, high);
-        const [pointerX, pointerY] = global.get_pointer();
-        const pointer = pos === 'x' ? pointerX : pointerY;
-        const margin = 20;
-        start = G.clamp(start, pointer + margin - rect[size], pointer - margin);
+        if (!keyboard) {
+            const [pointerX, pointerY] = global.get_pointer();
+            const pointer = pos === 'x' ? pointerX : pointerY;
+            const margin = 20;
+            start = G.clamp(start, pointer + margin - rect[size], pointer - margin);
+        }
         rect[pos] = G.clamp(start, bounds.start, Math.max(bounds.start, bounds.start + bounds.length - rect[size]));
         return {...rect, x: Math.round(rect.x), y: Math.round(rect.y)};
     }
 
-    _open(window) {
+    _open(window, keyboard = false) {
         const old = this._current();
         if (old && old !== window)
             this._parking.setPreview(old, null);
         this._candidate = null;
-        const rect = this._previewRect(window);
+        if (!keyboard)
+            this._keyboard = null;
+        const rect = this._previewRect(window, keyboard);
         this._parking.setPreview(window, rect);
         this._preview = window;
         window.raise();
@@ -294,7 +331,173 @@ export class HoverPreviews {
         this._parking.setPreview(window, null);
         if (window === this._preview)
             this._preview = null;
+        if (this._keyboard?.window === window)
+            this._keyboard = null;
         this._clearAside();
+    }
+
+    // The tiles to preview from the keyboard, in turn: on the pointer's
+    // monitor and the active workspace, the left column (top to bottom),
+    // the top row, the right column and the bottom row (left to right).
+    _keyboardOrder() {
+        const monitor = global.display.get_current_monitor();
+        return [G.Edge.LEFT, G.Edge.TOP, G.Edge.RIGHT, G.Edge.BOTTOM]
+            .flatMap(edge => this._parking.line(edge, monitor))
+            .filter(w => !w.minimized);
+    }
+
+    // Super+G (or Super+Shift+G, `backward`): the next tile's preview, its
+    // window focused once Super is let go (see the top).
+    _cycle(backward, binding) {
+        if (Main.overview.visible || Main.sessionMode.isLocked)
+            return;
+        const tiles = this._keyboardOrder();
+        if (!tiles.length)
+            return;
+        const current = this._keyboard && this._current() === this._keyboard.window ? this._keyboard.window : null;
+        const at = current ? tiles.indexOf(current) : -1;
+        const step = backward ? -1 : 1;
+        const index = at < 0 ? (backward ? tiles.length - 1 : 0) : (at + step + tiles.length) % tiles.length;
+        this._keyboardOpen(tiles[index]);
+        if (!this._grab)
+            this._startGrab(binding?.get_mask() ?? 0);
+    }
+
+    _keyboardOpen(window) {
+        const before = this._keyboard?.before ?? global.display.focus_window;
+        this._stopOpen();
+        this._stopClose();
+        this._open(window, true);
+        this._keyboard = {window, before};
+    }
+
+    // While the binding's modifiers (`mask`) are held, keys go to the
+    // previews (as with Alt+Tab); let go, the preview's window is focused.
+    _startGrab(mask) {
+        const [, , mods] = global.get_pointer();
+        if (!mask || !(mods & mask)) {
+            this._finish();
+            return;
+        }
+        const actor = new St.Widget({reactive: true, can_focus: true, width: 1, height: 1, opacity: 0});
+        Main.uiGroup.add_child(actor);
+        const grab = Main.pushModal(actor, {actionMode: Shell.ActionMode.SYSTEM_MODAL});
+        // GNOME 51's grabs only tell whether they were taken away.
+        const held = typeof grab.get_seat_state === 'function'
+            ? (grab.get_seat_state() & Clutter.GrabState.KEYBOARD) !== 0
+            : !grab.is_revoked();
+        if (!held) {
+            Main.popModal(grab);
+            actor.destroy();
+            this._finish();
+            return;
+        }
+        this._grab = {actor, grab, mask};
+        actor.connect('key-press-event', (a, event) => this._keyPressed(event));
+        actor.connect('key-release-event', (a, event) => this._keyReleased(event));
+        actor.grab_key_focus();
+        // Let go meanwhile?
+        const [, , now] = global.get_pointer();
+        if (!(now & mask))
+            this._finish();
+    }
+
+    _endGrab() {
+        if (!this._grab)
+            return;
+        const {actor, grab} = this._grab;
+        this._grab = null;
+        Main.popModal(grab);
+        actor.destroy();
+    }
+
+    _keyPressed(event) {
+        const key = event.get_key_symbol();
+        const shift = (event.get_state() & Clutter.ModifierType.SHIFT_MASK) !== 0;
+        if (key === Clutter.KEY_g || key === Clutter.KEY_G || key === Clutter.KEY_Tab ||
+            key === Clutter.KEY_ISO_Left_Tab) {
+            this._step(shift || key === Clutter.KEY_ISO_Left_Tab);
+        } else if (key === Clutter.KEY_Right || key === Clutter.KEY_Down) {
+            this._step(false);
+        } else if (key === Clutter.KEY_Left || key === Clutter.KEY_Up) {
+            this._step(true);
+        } else if (key === Clutter.KEY_Return || key === Clutter.KEY_KP_Enter) {
+            this._bringBack();
+        } else if (key === Clutter.KEY_Escape) {
+            this._cancel();
+        }
+        return Clutter.EVENT_STOP;
+    }
+
+    _keyReleased(event) {
+        const state = event.get_state();
+        // The released key is still in the event's state.
+        const released = {
+            [Clutter.KEY_Super_L]: Clutter.ModifierType.MOD4_MASK,
+            [Clutter.KEY_Super_R]: Clutter.ModifierType.MOD4_MASK,
+            [Clutter.KEY_Alt_L]: Clutter.ModifierType.MOD1_MASK,
+            [Clutter.KEY_Alt_R]: Clutter.ModifierType.MOD1_MASK,
+            [Clutter.KEY_Control_L]: Clutter.ModifierType.CONTROL_MASK,
+            [Clutter.KEY_Control_R]: Clutter.ModifierType.CONTROL_MASK,
+        }[event.get_key_symbol()] ?? 0;
+        if (this._grab && !((state & ~released) & this._grab.mask))
+            this._finish();
+        return Clutter.EVENT_STOP;
+    }
+
+    _step(backward) {
+        const tiles = this._keyboardOrder();
+        const current = this._keyboard?.window;
+        if (!tiles.length || !current)
+            return;
+        const at = tiles.indexOf(current);
+        const step = backward ? -1 : 1;
+        this._keyboardOpen(tiles[at < 0 ? 0 : (at + step + tiles.length) % tiles.length]);
+    }
+
+    // Super let go: the previewed window focused, its preview open.
+    _finish() {
+        this._endGrab();
+        const window = this._keyboard?.window;
+        if (window && this._current() === window)
+            window.activate(global.get_current_time());
+    }
+
+    // Enter: the previewed window back (unparked, see ParkedWindows.unpark).
+    _bringBack() {
+        const window = this._keyboard?.window;
+        this._endGrab();
+        this._keyboard = null;
+        if (!window || this._current() !== window)
+            return;
+        this._close(window);
+        this._parking.unpark(window);
+    }
+
+    // Esc: the preview closed, focus back where it was.
+    _cancel() {
+        const keyboard = this._keyboard;
+        this._endGrab();
+        this._keyboard = null;
+        if (!keyboard)
+            return;
+        if (this._current() === keyboard.window)
+            this._close(keyboard.window);
+        if (keyboard.before && keyboard.before !== keyboard.window && keyboard.before.get_compositor_private())
+            keyboard.before.activate(global.get_current_time());
+    }
+
+    // Focus on a window other than the keyboard preview's (or its menus and
+    // dialogs) closes it.
+    _focusChanged() {
+        const keyboard = this._keyboard;
+        const focus = global.display.focus_window;
+        if (!keyboard || this._grab || !focus || focus === keyboard.window ||
+            focus.find_root_ancestor() === keyboard.window)
+            return;
+        this._keyboard = null;
+        if (this._current() === keyboard.window)
+            this._close(keyboard.window);
     }
 
     // The other tiles of the previewed window's line, before and after the

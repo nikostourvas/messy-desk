@@ -54,6 +54,15 @@
       <summary>Dot a tile whose title changed</summary>
       <description>A tile whose window's title changed since it was last looked at (previewed, unparked or focused) gets a dot on its icon, as a chat or mail window's title does with news.</description>
     </key>
+    <key name="cycle-tiles" type="as">
+      <default><![CDATA[['<Super>g']]]></default>
+      <summary>Preview the tiles in turn</summary>
+      <description>Previews the next tile (the left column, the top row, the right column, the bottom row). While the modifier is held, the key or the arrow keys go on, Enter brings the window back and Esc closes the preview; let go, the previewed window is focused.</description>
+    </key>
+    <key name="cycle-tiles-backward" type="as">
+      <default><![CDATA[['<Super><Shift>g']]]></default>
+      <summary>Preview the tiles in turn, backward</summary>
+    </key>
     <key name="patch-overview" type="b">
       <default>true</default>
       <summary>Show parked windows as tiles in the overview and workspace switches</summary>
