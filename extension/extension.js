@@ -15,6 +15,7 @@
 //   shaking parks the other windows.
 // - minimize.js: minimizing a window parks it.
 // - maximize.js: maximizing a window parks the others.
+// - room.js: a new window that would bury others makes room for them.
 // - geometry.js: the rules, as pure functions.
 // - config.js: the settings (prefs.js edits them).
 // - compat.js: sharing the screen edges with Tiling Assistant.
@@ -34,6 +35,7 @@ import {ParkedWindows} from './parking.js';
 import {MaximizeParks} from './maximize.js';
 import {MinimizeParks} from './minimize.js';
 import {HoverPreviews} from './previews.js';
+import {KeepInSight} from './room.js';
 import {TileStruts} from './struts.js';
 
 // It stays enabled in the unlock dialog (metadata.json session-modes): else
@@ -57,9 +59,12 @@ export default class MessyDeskExtension extends Extension {
         this._previews = new HoverPreviews(this._parking);
         this._minimize = new MinimizeParks(this._parking, this._settings);
         this._maximize = new MaximizeParks(this._declutter, this._settings);
+        this._room = new KeepInSight(this._parking, this._declutter, this._settings);
     }
 
     disable() {
+        this._room.destroy();
+        this._room = null;
         this._maximize.destroy();
         this._minimize.destroy();
         this._maximize = this._minimize = null;

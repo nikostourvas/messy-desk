@@ -15,7 +15,7 @@ import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as G from './geometry.js';
-import {enabledEdges} from './config.js';
+import {parkingEdges} from './config.js';
 import {sizeChanged} from './declutter.js';
 import {screenOf} from './parking.js';
 
@@ -57,21 +57,7 @@ export class MinimizeParks {
     // The edge `window` parks at when minimized: of the side edges parking
     // is on at (else the top and bottom), the one nearest its middle.
     _edgeFor(window, monitor) {
-        const enabled = enabledEdges(this._settings);
-        let edges = [G.Edge.LEFT, G.Edge.RIGHT].filter(e => enabled.includes(e));
-        if (!edges.length)
-            edges = [G.Edge.TOP, G.Edge.BOTTOM].filter(e => enabled.includes(e));
-        if (!edges.length)
-            return null;
-        const r = this._parking.drawnRect(window);
-        const screen = screenOf(monitor);
-        const distance = {
-            [G.Edge.LEFT]: r.x + r.width / 2 - screen.x,
-            [G.Edge.RIGHT]: screen.x + screen.width - (r.x + r.width / 2),
-            [G.Edge.TOP]: r.y + r.height / 2 - screen.y,
-            [G.Edge.BOTTOM]: screen.y + screen.height - (r.y + r.height / 2),
-        };
-        return edges.reduce((a, b) => distance[b] < distance[a] ? b : a);
+        return G.nearestEdge(parkingEdges(this._settings), this._parking.drawnRect(window), screenOf(monitor));
     }
 
     // Focus goes where minimizing `window` would send it: to the topmost

@@ -29,6 +29,11 @@
       <summary>Maximizing a window parks the other windows</summary>
       <description>Maximizing a window (its maximize button, a title bar double-click, Super+Up) parks the other windows on its screen, so they stay in sight as tiles beside it instead of being covered. Unmaximizing or closing it brings back those it parked that are still tiles. Windows kept on top stay as they are.</description>
     </key>
+    <key name="room-for-new-windows" type="b">
+      <default>true</default>
+      <summary>Make room for new windows</summary>
+      <description>A window that opens over others must leave each what it shows: one well in sight (120 px) stays so, one showing only a strip keeps at least 32 px. Otherwise it moves to the nearest place where it does; with no such place, the windows it would cover too much are parked. Not dialogs, or windows that open maximized or fullscreen.</description>
+    </key>
     <key name="patch-overview" type="b">
       <default>true</default>
       <summary>Show parked windows as tiles in the overview and workspace switches</summary>

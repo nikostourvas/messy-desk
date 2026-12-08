@@ -175,6 +175,17 @@ export function crowdedLine(lengths, length) {
     return {scale, starts};
 }
 
+// Of `edges`, the one nearest the middle of `r` on `screen` (null if none).
+export function nearestEdge(edges, r, screen) {
+    const distance = {
+        [Edge.LEFT]: r.x + r.width / 2 - screen.x,
+        [Edge.RIGHT]: screen.x + screen.width - (r.x + r.width / 2),
+        [Edge.TOP]: r.y + r.height / 2 - screen.y,
+        [Edge.BOTTOM]: screen.y + screen.height - (r.y + r.height / 2),
+    };
+    return edges.length ? edges.reduce((a, b) => distance[b] < distance[a] ? b : a) : null;
+}
+
 // The center of `r` along a line of tiles at `edge`.
 export function lineCenter(edge, r) {
     const {pos, size} = lineAxis(edge);
@@ -431,6 +442,54 @@ export function placeAround(center, room, area, windows, fixed = []) {
             return best.placed;
         more.forEach(i => moving.add(i));
     }
+}
+
+// What a window showing `shown` (see visibleSize) keeps when another is put
+// over it: one well in sight (wellVisible) stays so, one in sight
+// (minVisible) stays in sight; one hidden already needs nothing.
+export function keepShowing(shown) {
+    return shown >= wellVisible ? wellVisible : shown >= minVisible ? minVisible : 0;
+}
+
+// Where to put a window of `size` that is on top of `windows` ({rect,
+// covers}: each window under it, and what else covers that one) so that
+// each keeps what it shows inside `area` without it (see keepShowing):
+// inside `room`, as near `near` (a top-left corner, where it was put) as can
+// be, on a grid of `step` and lined up with the edges of the room and of the
+// windows. Null if there is no such place (or it is larger than the room).
+export function freeSpot(size, near, room, area, windows, step = 16) {
+    if (size.width > room.width || size.height > room.height)
+        return null;
+    const needs = windows.map(({rect, covers}) => keepShowing(visibleSize(rect, covers, area)));
+    return spotWhere(size, near, room, area, windows, step, needs);
+}
+
+// freeSpot's search, each of `windows` keeping `needs[i]` showing.
+function spotWhere(size, near, room, area, windows, step, needs) {
+    const maxX = room.x + room.width - size.width;
+    const maxY = room.y + room.height - size.height;
+    const along = (min, max, wanted, starts) => {
+        const values = new Set([min, max, clamp(Math.round(wanted), min, max)]);
+        for (let v = min; v < max; v += step)
+            values.add(v);
+        for (const v of starts)
+            if (v >= min && v <= max)
+                values.add(Math.round(v));
+        return [...values];
+    };
+    // Beside each window, or lined up with it.
+    const xs = along(room.x, maxX, near.x, windows.flatMap(({rect}) =>
+        [rect.x - size.width - arrangeGap, rect.x + rect.width + arrangeGap, rect.x, rect.x + rect.width - size.width]));
+    const ys = along(room.y, maxY, near.y, windows.flatMap(({rect}) =>
+        [rect.y - size.height - arrangeGap, rect.y + rect.height + arrangeGap, rect.y, rect.y + rect.height - size.height]));
+    const spots = xs.flatMap(x => ys.map(y => ({x, y, d: (x - near.x) ** 2 + (y - near.y) ** 2})))
+        .sort((a, b) => a.d - b.d);
+    for (const {x, y} of spots) {
+        const r = {x, y, width: size.width, height: size.height};
+        if (windows.every(({rect, covers}, i) => visibleSize(rect, [...covers, r], area) >= needs[i]))
+            return r;
+    }
+    return null;
 }
 
 // `box` moved as little as needed to lie within `area` (a bigger box keeps

@@ -81,6 +81,21 @@ export default class MessyDeskPreferences extends ExtensionPreferences {
         minimize.add(others);
         page.add(minimize);
 
+        const sight = new Adw.PreferencesGroup({
+            title: 'Keep Windows in Sight',
+            description: 'A window put over others must leave each what it shows: one well in sight ' +
+                '(120 px) stays so, one showing only a strip keeps at least 32 px.',
+        });
+        const newWindows = new Adw.SwitchRow({
+            title: 'Make room for new windows',
+            subtitle: 'A window that opens over others so that one would show less moves to the ' +
+                'nearest place where they keep it; with no such place, those windows are parked. Not ' +
+                'dialogs, or windows that open maximized or fullscreen.',
+        });
+        settings.bind('room-for-new-windows', newWindows, 'active', Gio.SettingsBindFlags.DEFAULT);
+        sight.add(newWindows);
+        page.add(sight);
+
         const zone = new Adw.PreferencesGroup({title: 'Dragging'});
         zone.add(this._spinRow(settings, 'zone-percent', 'Edge zone width',
             'How close to an edge the pointer must come for a dragged window to shrink to tile ' +

@@ -77,6 +77,13 @@ Key mechanics:
   were: the ones it parked that are still tiles, not ones parked before
   or unparked since. Windows kept on top stay as they are. This can be
   turned off (see Settings).
+- **New windows make room:** a window that opens over others must leave
+  each what it shows: a window well in sight (at least 120 px of it) stays
+  well in sight, and one showing only a strip keeps at least 32 px. If it
+  doesn't, it moves to the nearest place where it does; if there is none,
+  the windows it would cover too much are parked. Dialogs, and windows
+  that open maximized or fullscreen, are left as they open. This can be
+  turned off (see Settings).
 - **Each workspace has its own tiles** (windows shown on all workspaces join
   the current one's). Switching workspaces, tiles slide along as tiles; in
   the overview, a parked window grows out of its edge into the grid and
@@ -158,6 +165,11 @@ In the extension's preferences (the Extensions app, Extension Manager, or
   stay in sight beside it instead of being covered, and unmaximizing or
   closing it brings them back. Windows kept on top stay as they are. A window that
   opens maximized parks nothing.
+- **Make room for new windows** (on by default): a new window that would
+  cover another too much moves to the nearest place where it doesn't, or,
+  with no such place, the windows it would cover too much are parked. Not
+  in the first seconds after login, when restored windows open all at
+  once.
 - **Edge zone width:** how close to an edge the pointer must come, in
   percent of the screen width (1-20%, default 2%), for a dragged window to
   shrink and park.

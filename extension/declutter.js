@@ -27,7 +27,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as G from './geometry.js';
-import {enabledEdges, glanceSmallest, glanceZoneFraction, scatterStashEdges} from './config.js';
+import {enabledEdges, glanceSmallest, glanceZoneFraction, parkingEdges, scatterStashEdges} from './config.js';
 import {clearDrawn, frameRect} from './draw.js';
 import {screenOf, workAreaOf} from './parking.js';
 
@@ -437,6 +437,12 @@ export class Declutter {
         }
     }
 
+    // Unmaximizes those of `windows` that are (for parking them elsewhere,
+    // see room.js); resolves once they have their size.
+    unmaximize(windows) {
+        return this._unmaximize(windows, null);
+    }
+
     // Every manageable window on `monitor`, as it is now.
     _snapshot(monitor) {
         return this._windows(monitor).map(window => {
@@ -528,9 +534,7 @@ export class Declutter {
     // The edges _parkAll parks at: the side ones that are on, else the top
     // and bottom ones.
     _parkingEdges() {
-        const enabled = enabledEdges(this._settings);
-        const edges = [G.Edge.LEFT, G.Edge.RIGHT].filter(e => enabled.includes(e));
-        return edges.length ? edges : [G.Edge.TOP, G.Edge.BOTTOM].filter(e => enabled.includes(e));
+        return parkingEdges(this._settings);
     }
 
     // `movers` parked at _parkingEdges. With two, the leftmost (topmost)

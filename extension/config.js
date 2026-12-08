@@ -18,6 +18,15 @@ export function enabledEdges(settings) {
     return EDGE_KEYS.filter(([, key]) => settings.get_boolean(key)).map(([edge]) => edge);
 }
 
+// The edges windows are parked at when the extension parks them (shaking,
+// minimizing, making room): the side ones parking is on at, else the top and
+// bottom ones.
+export function parkingEdges(settings) {
+    const enabled = enabledEdges(settings);
+    const sides = [G.Edge.LEFT, G.Edge.RIGHT].filter(e => enabled.includes(e));
+    return sides.length ? sides : [G.Edge.TOP, G.Edge.BOTTOM].filter(e => enabled.includes(e));
+}
+
 // The screen edges windows may be stashed at: dragged toward one, a window
 // shrinks once its own edge comes near it, as in Glance for KDE, and stays
 // as small as it is where it is dropped (see drag.js).
