@@ -18,7 +18,8 @@ const calc = all().find(w => w.get_wm_class() === "org.gnome.Calculator");
 const popups = () => all().find(w => w.get_title() === "Popups");
 const room = () => global.workspace_manager.get_active_workspace().get_work_area_for_monitor(0);
 const frame = w => { const r = w.get_frame_rect(); return [r.x, r.y, r.width, r.height]; };
-const buried = w => desk._room._under(w, 0).buried.map(b => b.get_title());'
+const buried = w => { const p = desk._room.plan([{window: w, rect: w.get_frame_rect()}], 0), to = p.places.get(w), f = w.get_frame_rect();
+    return {wouldMove: !to || to.x !== f.x || to.y !== f.y, park: p.park.map(b => b.get_title())}; };'
 setup='Main.overview.hide();
 const mutter = new imports.gi.Gio.Settings({schema_id: "org.gnome.mutter"});
 mutter.set_boolean("center-new-windows", true);
@@ -64,7 +65,7 @@ const p = popups(), r = room();
 p.move_resize_frame(true, r.x + 10, r.y + 10, r.width - 20, r.height - 20);
 p.raise();
 await dev.sleep(1000);
-const before = buried(p);
+const before = buried(p).park;
 desk._room.makeRoom(p);
 await dev.sleep(2000);
 const out = {before, calcParked: desk._parking.isParked(calc), parked: all().filter(w => desk._parking.isParked(w)).map(w => w.get_title())};

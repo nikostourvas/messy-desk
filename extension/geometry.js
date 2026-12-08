@@ -452,20 +452,17 @@ export function keepShowing(shown) {
 }
 
 // Where to put a window of `size` that is on top of `windows` ({rect,
-// covers}: each window under it, and what else covers that one) so that
-// each keeps what it shows inside `area` without it (see keepShowing):
-// inside `room`, as near `near` (a top-left corner, where it was put) as can
-// be, on a grid of `step` and lined up with the edges of the room and of the
-// windows. Null if there is no such place (or it is larger than the room).
-export function freeSpot(size, near, room, area, windows, step = 16) {
+// covers, need}: each window under it, what else covers that one, and how
+// much of it must show; by default what it shows inside `area` without it,
+// see keepShowing): inside `room`, as near `near` (a top-left corner, where
+// it was put) as can be, on a grid of `step` and lined up with the edges of
+// the room and of the windows. With `self` ({covers, need}: the windows
+// over it), it must also show at least `need` itself. Null if there is no
+// such place (or it is larger than the room).
+export function freeSpot(size, near, room, area, windows, self = null, step = 16) {
     if (size.width > room.width || size.height > room.height)
         return null;
-    const needs = windows.map(({rect, covers}) => keepShowing(visibleSize(rect, covers, area)));
-    return spotWhere(size, near, room, area, windows, step, needs);
-}
-
-// freeSpot's search, each of `windows` keeping `needs[i]` showing.
-function spotWhere(size, near, room, area, windows, step, needs) {
+    const needs = windows.map(({rect, covers, need}) => need ?? keepShowing(visibleSize(rect, covers, area)));
     const maxX = room.x + room.width - size.width;
     const maxY = room.y + room.height - size.height;
     const along = (min, max, wanted, starts) => {
@@ -478,15 +475,17 @@ function spotWhere(size, near, room, area, windows, step, needs) {
         return [...values];
     };
     // Beside each window, or lined up with it.
-    const xs = along(room.x, maxX, near.x, windows.flatMap(({rect}) =>
+    const others = [...windows.map(({rect}) => rect), ...self?.covers ?? []];
+    const xs = along(room.x, maxX, near.x, others.flatMap(rect =>
         [rect.x - size.width - arrangeGap, rect.x + rect.width + arrangeGap, rect.x, rect.x + rect.width - size.width]));
-    const ys = along(room.y, maxY, near.y, windows.flatMap(({rect}) =>
+    const ys = along(room.y, maxY, near.y, others.flatMap(rect =>
         [rect.y - size.height - arrangeGap, rect.y + rect.height + arrangeGap, rect.y, rect.y + rect.height - size.height]));
     const spots = xs.flatMap(x => ys.map(y => ({x, y, d: (x - near.x) ** 2 + (y - near.y) ** 2})))
         .sort((a, b) => a.d - b.d);
     for (const {x, y} of spots) {
         const r = {x, y, width: size.width, height: size.height};
-        if (windows.every(({rect, covers}, i) => visibleSize(rect, [...covers, r], area) >= needs[i]))
+        if ((!self || visibleSize(r, self.covers, area) >= self.need) &&
+            windows.every(({rect, covers}, i) => visibleSize(rect, [...covers, r], area) >= needs[i]))
             return r;
     }
     return null;

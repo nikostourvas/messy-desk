@@ -94,6 +94,14 @@ export default class MessyDeskPreferences extends ExtensionPreferences {
         });
         settings.bind('room-for-new-windows', newWindows, 'active', Gio.SettingsBindFlags.DEFAULT);
         sight.add(newWindows);
+        const returning = new Adw.SwitchRow({
+            title: 'Make room for windows coming back',
+            subtitle: 'The same for a window unparked, or brought back when the maximized window that ' +
+                'parked it is unmaximized. One that would come back covered by a window opened ' +
+                'meanwhile stays parked.',
+        });
+        settings.bind('room-for-returning-windows', returning, 'active', Gio.SettingsBindFlags.DEFAULT);
+        sight.add(returning);
         page.add(sight);
 
         const zone = new Adw.PreferencesGroup({title: 'Dragging'});

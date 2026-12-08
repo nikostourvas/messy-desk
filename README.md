@@ -84,6 +84,11 @@ Key mechanics:
   the windows it would cover too much are parked. Dialogs, and windows
   that open maximized or fullscreen, are left as they open. This can be
   turned off (see Settings).
+- **So do windows coming back:** a window unparked, or brought back when
+  the maximized window that parked it is unmaximized, follows the same
+  rule where it comes back. One that would come back covered by a window
+  opened (or unparked) meanwhile moves to where it shows, or stays parked.
+  Undoing a declutter still puts everything back exactly as it was.
 - **Each workspace has its own tiles** (windows shown on all workspaces join
   the current one's). Switching workspaces, tiles slide along as tiles; in
   the overview, a parked window grows out of its edge into the grid and
@@ -170,6 +175,8 @@ In the extension's preferences (the Extensions app, Extension Manager, or
   with no such place, the windows it would cover too much are parked. Not
   in the first seconds after login, when restored windows open all at
   once.
+- **Make room for windows coming back** (on by default): the same for a
+  window unparked, or brought back after a maximize.
 - **Edge zone width:** how close to an edge the pointer must come, in
   percent of the screen width (1-20%, default 2%), for a dragged window to
   shrink and park.

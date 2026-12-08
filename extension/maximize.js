@@ -49,7 +49,7 @@ export class MaximizeParks {
                 this._windows.delete(window);
                 // Closed while maximized: as if unmaximized.
                 if (state.parked && !Main.sessionMode.isLocked)
-                    this._declutter.bringBack(state.parked);
+                    this._declutter.bringBack(state.parked, window);
             }, this);
     }
 
@@ -64,7 +64,7 @@ export class MaximizeParks {
             return;
         if (!maximized) {
             if (parked)
-                this._declutter.bringBack(parked);
+                this._declutter.bringBack(parked, window);
             return;
         }
         if (!state.shown || !this._settings.get_boolean('maximize-parks') ||

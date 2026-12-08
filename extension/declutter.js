@@ -517,11 +517,26 @@ export class Declutter {
     // The windows parkOthers parked (as it returned them) that are still
     // tiles, back as they were (stashes stashed again, maximized ones
     // maximized again, the others where they were, at their size); those
-    // closed or unparked since stay as they are.
-    bringBack({monitor, saved}) {
-        const back = saved.filter(item => this._parking.isParked(item.window));
+    // closed or unparked since stay as they are. Those back where they were
+    // make room for windows opened or unparked meanwhile (see
+    // KeepInSight.plan; `maximized`, the window that parked them, left out):
+    // one of them moves to a free spot, or one it would cover is parked, or
+    // it stays parked if it would come back covered.
+    bringBack({monitor, saved}, maximized = null) {
+        let back = saved.filter(item => this._parking.isParked(item.window));
         if (!back.length)
             return;
+        const room = this._parking.room;
+        const plan = room?.forReturning
+            ? room.plan(back.filter(item => !item.parked && !item.maximized)
+                .map(({window, frame}) => ({window, rect: frame})), monitor, {ignore: maximized ? [maximized] : []})
+            : null;
+        if (plan) {
+            back = back.flatMap(item => {
+                const place = plan.places.get(item.window);
+                return place === null ? [] : place ? [{...item, frame: place}] : [item];
+            });
+        }
         console.debug(`messy-desk: bring back ${back.length} windows parked for a maximized one`);
         this.undoing = true;
         try {
@@ -529,6 +544,8 @@ export class Declutter {
         } finally {
             this.undoing = false;
         }
+        if (plan)
+            room.parkAll(plan.park, monitor);
     }
 
     // The edges _parkAll parks at: the side ones that are on, else the top

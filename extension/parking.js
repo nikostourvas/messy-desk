@@ -588,7 +588,8 @@ export class ParkedWindows {
 
     // A tile or stash back to its size and to where it was before it was
     // parked (centered if that isn't known), gliding there
-    // (Super+double-click, see Declutter).
+    // (Super+double-click, see Declutter); on top, so making room for the
+    // windows under it (see KeepInSight.plan; `room` is set by it).
     unpark(window) {
         const parked = this._parked.get(window);
         if (!parked || parked.restoring)
@@ -596,14 +597,18 @@ export class ParkedWindows {
         const from = displayRect(parked);
         const {original, origin, monitor} = parked;
         const area = workAreaOf(monitor);
-        const target = G.keptIn(origin
+        let target = G.keptIn(origin
             ? {x: origin.x, y: origin.y, ...original}
             : {x: area.x + (area.width - original.width) / 2, y: area.y + (area.height - original.height) / 2,
                 ...original}, area);
+        const plan = this.room?.forReturning ? this.room.plan([{window, rect: target}], monitor, {top: true}) : null;
+        target = plan?.places.get(window) ?? target;
         console.debug(`messy-desk: ${window.get_title()}: unpark`);
         this.release(window);
         this.restore(window, target, original, monitor, from);
         window.activate(global.get_current_time());
+        if (plan)
+            this.room.parkAll(plan.park, monitor);
     }
 
     // Tiles at an edge switched off go to the nearest edge still on, or, if

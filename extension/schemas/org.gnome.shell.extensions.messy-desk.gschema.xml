@@ -34,6 +34,11 @@
       <summary>Make room for new windows</summary>
       <description>A window that opens over others must leave each what it shows: one well in sight (120 px) stays so, one showing only a strip keeps at least 32 px. Otherwise it moves to the nearest place where it does; with no such place, the windows it would cover too much are parked. Not dialogs, or windows that open maximized or fullscreen.</description>
     </key>
+    <key name="room-for-returning-windows" type="b">
+      <default>true</default>
+      <summary>Make room for windows coming back</summary>
+      <description>A window unparked, or brought back when the maximized window that parked it is unmaximized, keeps the windows it comes back over in sight as a new window does: it moves to the nearest place where they keep what they show, or, with no such place, the windows it would cover too much are parked. One that would come back covered by a window opened meanwhile stays parked. Undoing a declutter is exact.</description>
+    </key>
     <key name="patch-overview" type="b">
       <default>true</default>
       <summary>Show parked windows as tiles in the overview and workspace switches</summary>

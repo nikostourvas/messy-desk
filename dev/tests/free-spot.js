@@ -45,6 +45,27 @@ const below = rects => rects.map((r, i) => ({rect: r, covers: rects.slice(i + 1)
     check('no spot when larger than the room', spot === null);
 }
 {
+    // Coming back under a window opened since (`self`): it moves to where it
+    // shows well itself, keeping the window under it in sight.
+    const over = rect(800, 200, 1200, 900);
+    const under = rect(100, 100, 500, 400);
+    const spot = G.freeSpot({width: 900, height: 700}, {x: 900, y: 300}, area, area, below([under]),
+        {covers: [over], need: G.wellVisible});
+    check('shows well itself when something is over it', !!spot &&
+        G.visibleSize(spot, [over], area) >= G.wellVisible &&
+        G.visibleSize(under, [spot], area) >= G.wellVisible, JSON.stringify(spot));
+    const none = G.freeSpot({width: 2880, height: 1588}, {x: 0, y: 32}, area, area, [],
+        {covers: [rect(0, 32, 2880, 1588)], need: G.minVisible});
+    check('no spot when every place leaves it hidden', none === null, JSON.stringify(none));
+}
+{
+    // An explicit need: a window showing a strip must keep 300 px.
+    const under = rect(400, 300, 600, 600);
+    const spot = G.freeSpot({width: 800, height: 600}, {x: 300, y: 250}, area, area,
+        [{rect: under, covers: [], need: 300}]);
+    check('keeps an explicit need', !!spot && G.visibleSize(under, [spot], area) >= 300, JSON.stringify(spot));
+}
+{
     // Random layouts: any spot found buries nothing and lies in the room.
     let seed = 7;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
