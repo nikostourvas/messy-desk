@@ -7,5 +7,5 @@ code=$1
 if [[ $code == *await* ]]; then
     code="(async () => { $code })()"
 fi
-in_session gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
+in_session gdbus call --session --timeout 300 --dest org.gnome.Shell --object-path /org/gnome/Shell \
     --method org.gnome.Shell.Eval "$code"
