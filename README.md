@@ -104,6 +104,14 @@ Key mechanics:
   moved window stays where you put it. A strip is enough here, so
   overlapping windows on purpose is fine. Raising a window alone doesn't
   count. This can be turned off (see Settings).
+- **Fullscreen windows get a workspace of their own:** a window going
+  fullscreen over others moves to a new workspace just to the right of its
+  own, so it hides none of them. When it leaves fullscreen, it goes back
+  to its workspace, and so do you; closing it while fullscreen takes you
+  back too. The new workspace goes away once it's empty. With more than
+  one monitor and workspaces on all of them, a window on another monitor
+  would disappear with the switch, so then the fullscreen window stays
+  put. This can be turned off (see Settings).
 - **Windows over a new strip of tiles** (the first tile at an edge takes a
   strip of the screen) move out of it, and they keep each other in sight
   as windows coming back do: each keeps what it showed before.
@@ -211,6 +219,8 @@ In the extension's preferences (the Extensions app, Extension Manager, or
 - **Park windows a moved window buries** (on by default): moving or
   resizing a window by hand so that another shows less than a 32 px strip
   parks that one.
+- **Fullscreen windows get a workspace of their own** (on by default),
+  just to the right of theirs, until they leave fullscreen.
 - **Edge zone width:** how close to an edge the pointer must come, in
   percent of the screen width (1-20%, default 2%), for a dragged window to
   shrink and park.

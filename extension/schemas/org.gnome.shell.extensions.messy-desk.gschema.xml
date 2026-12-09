@@ -42,7 +42,12 @@
     <key name="room-for-moved-windows" type="b">
       <default>true</default>
       <summary>Park windows a moved window buries</summary>
-      <description>Moving or resizing a window by hand so that another one shows less than a 32 px strip (when it showed more) parks that one, even one it covered already. The moved window stays where it was put. Raising a window alone doesn't count.</description>
+      <description>Moving or resizing a window by hand so that another one shows less than a 32 px strip parks that one, even one it covered already. The moved window stays where it was put. Raising a window alone doesn't count.</description>
+    </key>
+    <key name="fullscreen-own-workspace" type="b">
+      <default>true</default>
+      <summary>Fullscreen windows get a workspace of their own</summary>
+      <description>A window going fullscreen over other windows moves to a new workspace just to the right of its own, and back when it leaves fullscreen (or closes). Not when switching workspaces would hide windows on another monitor.</description>
     </key>
     <key name="tile-attention" type="b">
       <default>true</default>

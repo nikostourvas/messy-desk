@@ -28,6 +28,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {TilingAssistant} from './compat.js';
 import {migrateSettings} from './config.js';
 import {Declutter} from './declutter.js';
+import {FullscreenWorkspaces} from './fullscreen.js';
 import {WindowDrag} from './drag.js';
 import {CloseAnimations, Popups} from './draw.js';
 import {ShellPatches} from './overview.js';
@@ -60,9 +61,12 @@ export default class MessyDeskExtension extends Extension {
         this._minimize = new MinimizeParks(this._parking, this._settings);
         this._maximize = new MaximizeParks(this._declutter, this._settings);
         this._room = new KeepInSight(this._parking, this._declutter, this._settings);
+        this._fullscreen = new FullscreenWorkspaces(this._parking, this._settings);
     }
 
     disable() {
+        this._fullscreen.destroy();
+        this._fullscreen = null;
         this._room.destroy();
         this._room = null;
         this._maximize.destroy();

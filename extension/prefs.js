@@ -148,6 +148,14 @@ export default class MessyDeskPreferences extends ExtensionPreferences {
         });
         settings.bind('room-for-moved-windows', moved, 'active', Gio.SettingsBindFlags.DEFAULT);
         sight.add(moved);
+        const fullscreen = new Adw.SwitchRow({
+            title: 'Fullscreen windows get a workspace of their own',
+            subtitle: 'A window going fullscreen over others moves to a new workspace just to the right ' +
+                'of its own, and back when it leaves fullscreen (or closes). Not when switching ' +
+                'workspaces would hide windows on another monitor.',
+        });
+        settings.bind('fullscreen-own-workspace', fullscreen, 'active', Gio.SettingsBindFlags.DEFAULT);
+        sight.add(fullscreen);
         page.add(sight);
 
         const zone = new Adw.PreferencesGroup({title: 'Dragging'});
