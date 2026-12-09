@@ -113,7 +113,8 @@ export default class MessyDeskPreferences extends ExtensionPreferences {
             subtitle: 'Maximizing a window (its maximize button, a title bar double-click, Super+Up) ' +
                 'parks the other windows on its screen, so they stay in sight as tiles beside it ' +
                 'instead of being covered. Unmaximizing or closing it brings back those still parked. ' +
-                'Windows kept on top stay as they are.',
+                'Windows kept on top stay as they are. Off, the windows it covers are still parked ' +
+                'while "Park buried windows" is on, but don\'t come back with it.',
         });
         settings.bind('maximize-parks', others, 'active', Gio.SettingsBindFlags.DEFAULT);
         minimize.add(others);
@@ -140,14 +141,14 @@ export default class MessyDeskPreferences extends ExtensionPreferences {
         });
         settings.bind('room-for-returning-windows', returning, 'active', Gio.SettingsBindFlags.DEFAULT);
         sight.add(returning);
-        const moved = new Adw.SwitchRow({
-            title: 'Park windows a moved window buries',
-            subtitle: 'Moving or resizing a window by hand so that another shows less than a 32 px ' +
-                'strip parks that one, even one it covered already; the moved window stays where ' +
-                'you put it. Raising a window alone doesn\'t count.',
+        const buried = new Adw.SwitchRow({
+            title: 'Park buried windows',
+            subtitle: 'A window that the windows over it leave showing less than a 32 px strip is ' +
+                'parked, whatever put them there: a window moved, resized or raised over it (a click, ' +
+                'Alt+Tab), by you or by its app. Nothing else moves. Not under a fullscreen window.',
         });
-        settings.bind('room-for-moved-windows', moved, 'active', Gio.SettingsBindFlags.DEFAULT);
-        sight.add(moved);
+        settings.bind('park-buried-windows', buried, 'active', Gio.SettingsBindFlags.DEFAULT);
+        sight.add(buried);
         const fullscreen = new Adw.SwitchRow({
             title: 'Fullscreen windows get a workspace of their own',
             subtitle: 'A window going fullscreen over others moves to a new workspace just to the right ' +

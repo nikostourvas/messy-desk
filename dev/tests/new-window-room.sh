@@ -7,6 +7,7 @@
 # window keeps what it showed (well in sight stays so, a strip stays a
 # strip), or is parked. Then Popups, as large as the work area allows, over
 # Calculator: no free spot, so the windows it covers are parked. With the setting off, a new window is left where it opens.
+# With park-buried-windows off, so that only this makes room.
 # Needs Calculator (dev/open.sh gnome-calculator); opens and closes Popups.
 # Run: NESTED=headless dev/tests/new-window-room.sh
 set -euo pipefail
@@ -21,6 +22,7 @@ const frame = w => { const r = w.get_frame_rect(); return [r.x, r.y, r.width, r.
 const buried = w => { const p = desk._room.plan([{window: w, rect: w.get_frame_rect()}], 0), to = p.places.get(w), f = w.get_frame_rect();
     return {wouldMove: !to || to.x !== f.x || to.y !== f.y, park: p.park.map(b => b.get_title())}; };'
 setup='Main.overview.hide();
+desk._settings.set_boolean("park-buried-windows", false);
 const mutter = new imports.gi.Gio.Settings({schema_id: "org.gnome.mutter"});
 mutter.set_boolean("center-new-windows", true);
 popups()?.delete(global.get_current_time());
@@ -61,6 +63,7 @@ done
 
 # No free spot: Popups as large as the room, over Calculator.
 eval_ "$prelude desk._settings.reset('room-for-new-windows');
+desk._settings.set_boolean('park-buried-windows', false);
 const p = popups(), r = room();
 p.move_resize_frame(true, r.x + 10, r.y + 10, r.width - 20, r.height - 20);
 p.raise();
@@ -72,5 +75,6 @@ const out = {before, calcParked: desk._parking.isParked(calc), parked: all().fil
 for (const w of all()) desk._parking.get(w) && desk._parking.unpark(w);
 p.delete(global.get_current_time());
 new imports.gi.Gio.Settings({schema_id: 'org.gnome.mutter'}).reset('center-new-windows');
+desk._settings.reset('park-buried-windows');
 await dev.sleep(1500);
 return JSON.stringify(out);"

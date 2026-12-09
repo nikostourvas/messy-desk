@@ -8,7 +8,8 @@
 // left: once the left line is full, they go to the right, and no tile is
 // shrunk. Then three Text Editor windows overlapping at the left, 40 px
 // apart, with no tiles: Popups parked at the left pushes them out of its
-// strip, and each still shows a strip (or is parked). Needs Files,
+// strip, and each still shows a strip (or is parked). With
+// park-buried-windows off: the setups overlap windows 30 px apart. Needs Files,
 // Calculator, Text Editor (several windows) and the Popups test app open.
 // Best at SIZE=1280x800.
 // Run: NESTED=headless dev/eval.sh "$(cat dev/tests/tile-lines.js)"
@@ -43,6 +44,7 @@ const reset = async () => {
 settings.set_boolean('park-left', true);
 settings.set_boolean('park-right', true);
 settings.set_int('tile-length', 180);
+settings.set_boolean('park-buried-windows', false);
 await reset();
 const [a, b, c] = all();
 const top = area().y;
@@ -105,4 +107,5 @@ await reset();
 settings.reset('tile-length');
 await reset();
 out.passed = ['apart', 'between', 'left', 'spill', 'pushed'].filter(k => out[k].ok).length + '/5';
+settings.reset('park-buried-windows');
 return JSON.stringify(out);

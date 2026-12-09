@@ -98,12 +98,13 @@ Key mechanics:
   rule where it comes back. One that would come back covered by a window
   opened (or unparked) meanwhile moves to where it shows, or stays parked.
   Undoing a declutter still puts everything back exactly as it was.
-- **Moving a window by hand parks what it buries:** moving or resizing a
-  window so that another one shows less than a 32 px strip parks that
-  one, even one it already covered (say, after you raised it over it); the
-  moved window stays where you put it. A strip is enough here, so
-  overlapping windows on purpose is fine. Raising a window alone doesn't
-  count. This can be turned off (see Settings).
+- **Buried windows are parked:** whenever the windows over a window leave
+  it showing less than a 32 px strip, it is parked, whatever put them
+  there: you moved, resized or raised a window over it (clicking it,
+  Alt+Tab), or an app moved or resized its own. Nothing else moves. A strip
+  is enough, so overlapping windows on purpose is fine. Not under a
+  fullscreen window, where its tile would be hidden too. This can be
+  turned off (see Settings).
 - **Fullscreen windows get a workspace of their own:** a window going
   fullscreen over others moves to a new workspace just to the right of its
   own, so it hides none of them. When it leaves fullscreen, it goes back
@@ -208,7 +209,9 @@ In the extension's preferences (the Extensions app, Extension Manager, or
   window parks the other windows on its screen, as shaking does, so they
   stay in sight beside it instead of being covered, and unmaximizing or
   closing it brings them back. Windows kept on top stay as they are. A window that
-  opens maximized parks nothing.
+  opens maximized parks nothing. With this off, the windows a maximized
+  window covers are still parked while "Park buried windows" is on, but
+  they don't come back when it's unmaximized.
 - **Make room for new windows** (on by default): a new window that would
   cover another too much moves to the nearest place where it doesn't, or,
   with no such place, the windows it would cover too much are parked. Not
@@ -216,9 +219,8 @@ In the extension's preferences (the Extensions app, Extension Manager, or
   once.
 - **Make room for windows coming back** (on by default): the same for a
   window unparked, or brought back after a maximize.
-- **Park windows a moved window buries** (on by default): moving or
-  resizing a window by hand so that another shows less than a 32 px strip
-  parks that one.
+- **Park buried windows** (on by default): a window that the windows over
+  it leave showing less than a 32 px strip is parked, whatever covered it.
 - **Fullscreen windows get a workspace of their own** (on by default),
   just to the right of theirs, until they leave fullscreen.
 - **Edge zone width:** how close to an edge the pointer must come, in

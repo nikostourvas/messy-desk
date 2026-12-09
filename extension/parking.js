@@ -167,6 +167,16 @@ export class ParkedWindows {
         return !!parked && !parked.restoring && !!parked.stash;
     }
 
+    // Whether a tile is gliding, going back to full size or previewed:
+    // windows aren't where they are going to be.
+    busy() {
+        for (const parked of this._parked.values()) {
+            if (parked.animating || parked.restoring || parked.preview)
+                return true;
+        }
+        return false;
+    }
+
     // A window dropped (by a drag) where it was drawn at `drawn`, near
     // `edge`: a tile at that edge, gliding there.
     drop(window, drawn, original, monitor, edge, origin) {

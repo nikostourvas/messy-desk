@@ -8,7 +8,8 @@
 // back after a maximize: a small Text Editor window, parked by maximizing
 // Files, comes back under Calculator, unparked meanwhile and put over its
 // place: it moves to where it shows well; with the setting off, exactly
-// where it was. Needs Files, Calculator, Text Editor and the Popups test app
+// where it was. With park-buried-windows off: the setups leave windows
+// buried. Needs Files, Calculator, Text Editor and the Popups test app
 // open (dev/open.sh nautilus, gnome-calculator, gnome-text-editor;
 // dev/open.sh gjs -m "$PWD/dev/tests/popup-app.js").
 // Run: NESTED=headless dev/eval.sh "$(cat dev/tests/returning-room.js)"
@@ -74,6 +75,7 @@ const unparkOver = async size => {
 
 settings.reset('room-for-returning-windows');
 settings.reset('maximize-parks');
+settings.set_boolean('park-buried-windows', false);
 settings.set_boolean('park-left', true);
 settings.set_boolean('park-right', true);
 out.unpark = await unparkOver({width: 800, height: 600});
@@ -127,5 +129,6 @@ out.bringBackOff = await bringBackUnder();
 out.bringBackOff.ok = out.bringBackOff.atPlace && out.bringBackOff.editorShows < G.minVisible;
 settings.reset('room-for-returning-windows');
 await reset();
+settings.reset('park-buried-windows');
 out.passed = ['unpark', 'unparkOff', 'noSpot', 'bringBack', 'bringBackOff'].filter(k => out[k].ok).length + '/5';
 return JSON.stringify(out);
