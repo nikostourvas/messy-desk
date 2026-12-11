@@ -96,6 +96,14 @@ export default class MessyDeskPreferences extends ExtensionPreferences {
         });
         settings.bind('tile-title-dot', titleDot, 'active', Gio.SettingsBindFlags.DEFAULT);
         tiles.add(titleDot);
+        const fit = new Adw.SwitchRow({
+            title: 'Resize windows too large for the screen when previewed',
+            subtitle: 'A window bigger than the screen (say, left from a larger monitor) is resized to ' +
+                'fit when its tile is previewed, instead of being shown shrunk and blurry. It keeps ' +
+                'that size when it comes back.',
+        });
+        settings.bind('fit-large-windows', fit, 'active', Gio.SettingsBindFlags.DEFAULT);
+        tiles.add(fit);
         tiles.add(this._shortcutRow(settings));
         page.add(tiles);
 

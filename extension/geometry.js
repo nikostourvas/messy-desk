@@ -14,8 +14,18 @@ export const parkingMinSize = 180;
 export const parkBelow = 0.99;
 // Parking tiles are drawn this large on their longer side. (Glance: 140.)
 export const parkingTile = 180;
-// Vertical gap between windows in a parking column.
+// Gap between tiles in a line (and between windows put side by side).
 export const arrangeGap = 8;
+// A tile's app icon (see icons.js): its size, and the part of it that hangs
+// below the tile's bottom edge.
+export const iconSize = 48;
+export const iconBelow = 0.25;
+
+// The gap between tiles in the line at `edge`: in a column, room too for
+// the icon hanging below each tile.
+export function lineGap(edge) {
+    return isRow(edge) ? arrangeGap : arrangeGap + Math.ceil(iconSize * iconBelow);
+}
 // A line of tiles too long for its edge shrinks, no smaller than this; then
 // its tiles overlap (see crowdedLine).
 export const crowdedScale = 2 / 3;
@@ -160,16 +170,16 @@ export function parkingTileRect(edge, original, center, screen, area, maxLength 
 
 // A line of tiles of natural `lengths` along it, in `length`: where each
 // starts (from the line's start) and the scale all are drawn at. They are
-// centered, arrangeGap apart, if they fit; else they shrink together until
+// centered, `gap` apart, if they fit; else they shrink together until
 // they do, but no smaller than crowdedScale; then they overlap evenly, so
 // the line fills `length` and every tile still shows a part.
-export function crowdedLine(lengths, length) {
+export function crowdedLine(lengths, length, gap0 = arrangeGap) {
     const n = lengths.length;
-    const gaps = arrangeGap * Math.max(0, n - 1);
+    const gaps = gap0 * Math.max(0, n - 1);
     const sum = lengths.reduce((a, b) => a + b, 0);
     const scale = sum + gaps <= length ? 1 : Math.max(crowdedScale, (length - gaps) / sum);
     const used = sum * scale;
-    const gap = n > 1 && used + gaps > length + 0.5 ? (length - used) / (n - 1) : arrangeGap;
+    const gap = n > 1 && used + gaps > length + 0.5 ? (length - used) / (n - 1) : gap0;
     const span = used + gap * Math.max(0, n - 1);
     let start = Math.max(0, (length - span) / 2);
     const starts = lengths.map(l => {
@@ -180,25 +190,25 @@ export function crowdedLine(lengths, length) {
     return {scale, starts};
 }
 
-// Whether tiles of natural `lengths` fit in a line of `length`, arrangeGap
+// Whether tiles of natural `lengths` fit in a line of `length`, `gap`
 // apart, at their size.
-export function lineFits(lengths, length) {
-    return lengths.reduce((a, b) => a + b, 0) + arrangeGap * Math.max(0, lengths.length - 1) <= length + 0.5;
+export function lineFits(lengths, length, gap = arrangeGap) {
+    return lengths.reduce((a, b) => a + b, 0) + gap * Math.max(0, lengths.length - 1) <= length + 0.5;
 }
 
 // A line of tiles of `lengths` that fit in `length` (see lineFits), each
 // wanting to start at `wanted[i]` (from the line's start; in this order
-// along it): where each starts, arrangeGap apart, inside the line, moved as
+// along it): where each starts, `gap` apart, inside the line, moved as
 // little as can be (least squares, each move counted `weights[i]` times: a
 // heavier tile moves less). Tiles that don't touch stay where they want.
-export function stableLine(lengths, wanted, weights, length) {
+export function stableLine(lengths, wanted, weights, length, gap = arrangeGap) {
     const offsets = [];
     let offset = 0;
     for (const l of lengths) {
         offsets.push(offset);
-        offset += l + arrangeGap;
+        offset += l + gap;
     }
-    const span = Math.max(0, offset - arrangeGap);
+    const span = Math.max(0, offset - gap);
     // Each start less its offset may only grow along the line: pool
     // adjacent violators (weighted isotonic regression), then keep all in.
     const blocks = [];

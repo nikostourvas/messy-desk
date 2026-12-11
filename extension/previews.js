@@ -58,6 +58,10 @@ export class HoverPreviews {
         // before the first; and the keyboard grab while Super is held.
         this._keyboard = null;
         this._grab = null;
+        // Windows resized to fit while previewed (see _open), watched under
+        // their own owner.
+        this._fitted = {};
+        this._fittedWindows = new Set();
         // The previewed window, the one the pointer waits on to open, and
         // the tiles moved aside for the preview.
         this._preview = null;
@@ -85,6 +89,9 @@ export class HoverPreviews {
         Main.wm.removeKeybinding('cycle-tiles');
         Main.wm.removeKeybinding('cycle-tiles-backward');
         this._endGrab();
+        for (const window of this._fittedWindows)
+            window.disconnectObject(this._fitted);
+        this._fittedWindows.clear();
         global.display.disconnectObject(this);
         global.backend.get_cursor_tracker().disconnectObject(this);
         for (const w of this._watched)
@@ -111,8 +118,8 @@ export class HoverPreviews {
     }
 
     // The parking tile drawn at (x, y) (where it is headed: home, or moved
-    // aside), half the gap around it included so moving along the column
-    // never falls between two; where tiles overlap (a crowded line), the
+    // aside), half the gap around it included (G.lineGap: its icon's
+    // overhang too) so moving along the column never falls between two; where tiles overlap (a crowded line), the
     // one on top.
     _iconAt(x, y) {
         const workspace = global.workspace_manager.get_active_workspace();
@@ -121,7 +128,8 @@ export class HoverPreviews {
             if (!this._parking.isParked(window) || window.minimized || !window.located_on_workspace(workspace))
                 continue;
             const spot = parked.aside ?? parked.shown;
-            if (contains({...spot, y: spot.y - G.arrangeGap / 2, height: spot.height + G.arrangeGap}, x, y))
+            const gap = G.lineGap(parked.edge);
+            if (contains({...spot, y: spot.y - gap / 2, height: spot.height + gap}, x, y))
                 found.push(window);
         }
         if (found.length < 2)
@@ -277,7 +285,7 @@ export class HoverPreviews {
         const {edge} = parked;
         const screen = screenOf(parked.monitor);
         const area = workAreaOf(parked.monitor);
-        const frame = frameRect(window);
+        const frame = this._parking.sizeOf(window);
         const spot = parked.aside ?? parked.shown;
         const scale = Math.min(1, area.height / frame.height, screen.width / frame.width);
         const rect = {width: frame.width * scale, height: frame.height * scale};
@@ -296,7 +304,7 @@ export class HoverPreviews {
         const line = this._parking.lineOf(window);
         const index = line.indexOf(window);
         const room = windows => windows.length
-            ? Math.max(...windows.map(w => this._parking.get(w).shown[size])) + G.arrangeGap
+            ? Math.max(...windows.map(w => this._parking.get(w).shown[size])) + G.lineGap(edge)
             : 0;
         const low = bounds.start + room(line.slice(0, index));
         const high = bounds.start + bounds.length - room(line.slice(index + 1)) - rect[size];
@@ -320,6 +328,19 @@ export class HoverPreviews {
         this._candidate = null;
         if (!keyboard)
             this._keyboard = null;
+        // Too large for the screen (left from a larger one): resized to fit,
+        // so as not to be drawn smaller.
+        if (this._settings.get_boolean('fit-large-windows') && this._parking.fitToScreen(window)) {
+            // Its preview follows the size it ends up with.
+            window.connectObject('size-changed', () => {
+                if (this._current() !== window)
+                    return;
+                const fitted = this._previewRect(window, this._keyboard?.window === window);
+                this._parking.setPreview(window, fitted);
+                this._moveAside(window, fitted);
+            }, this._fitted);
+            this._fittedWindows.add(window);
+        }
         const rect = this._previewRect(window, keyboard);
         this._parking.setPreview(window, rect);
         this._preview = window;
@@ -328,6 +349,8 @@ export class HoverPreviews {
     }
 
     _close(window) {
+        if (this._fittedWindows.delete(window))
+            window.disconnectObject(this._fitted);
         this._parking.setPreview(window, null);
         if (window === this._preview)
             this._preview = null;
@@ -502,7 +525,7 @@ export class HoverPreviews {
 
     // The other tiles of the previewed window's line, before and after the
     // preview `rect` (above and below it in a column, left and right of it
-    // in a row), in their order, arrangeGap apart, closing up if
+    // in a row), in their order, G.lineGap apart, closing up if
     // there isn't room, never onto the preview unless there's no room at
     // all.
     _moveAside(window, rect) {
@@ -513,12 +536,13 @@ export class HoverPreviews {
         const line = this._parking.lineOf(window);
         const index = line.indexOf(window);
         const places = new Map();
+        const lineGap = G.lineGap(parked.edge);
         const stack = (windows, from, room, forward) => {
             const sizes = windows.map(w => this._parking.get(w).shown[size]);
             const total = sizes.reduce((a, b) => a + b, 0);
-            const gap = windows.length > 1 && total + G.arrangeGap * (windows.length - 1) > room
+            const gap = windows.length > 1 && total + lineGap * (windows.length - 1) > room
                 ? (room - total) / (windows.length - 1)
-                : G.arrangeGap;
+                : lineGap;
             let edge = from;
             windows.forEach((w, i) => {
                 const spot = this._parking.get(w).shown;
@@ -528,8 +552,8 @@ export class HoverPreviews {
                 edge = forward ? start + sizes[i] + gap : start - gap;
             });
         };
-        const before = rect[pos] - G.arrangeGap;
-        const after = rect[pos] + rect[size] + G.arrangeGap;
+        const before = rect[pos] - lineGap;
+        const after = rect[pos] + rect[size] + lineGap;
         stack(line.slice(0, index).reverse(), before, before - bounds.start, false);
         stack(line.slice(index + 1), after, end - after, true);
 

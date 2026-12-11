@@ -6,7 +6,7 @@
 // where they were put; a third parked between them pushes them apart only
 // as needed; when it leaves, the two stay. Then every window parked at the
 // left: once the left line is full, they go to the right, and no tile is
-// shrunk. Then three Text Editor windows overlapping at the left, 40 px
+// shrunk (six of them). Then three Text Editor windows overlapping at the left, 40 px
 // apart, with no tiles: Popups parked at the left pushes them out of its
 // strip, and each still shows a strip (or is parked). With
 // park-buried-windows off: the setups overlap windows 30 px apart. Needs Files,
@@ -67,9 +67,10 @@ await dev.sleep(1500);
 out.left = {a: middle(a), b: middle(b)};
 out.left.ok = out.left.a === settled.a && out.left.b === settled.b;
 
-// Every window to the left, one by one.
+// Six windows to the left, one by one (as many as fit at both sides: at
+// SIZE=1280x800, three 180 px tiles a column, G.lineGap apart).
 await reset();
-for (const w of all()) {
+for (const w of all().slice(0, 6)) {
     parking.toParking(w, 0, 0);
     await dev.sleep(500);
 }
@@ -78,7 +79,7 @@ const line = edge => parking.line(edge, 0);
 const lengths = line(0).map(w => shown(w).height);
 out.spill = {
     left: line(0).length, right: line(1).length,
-    leftFits: G.lineFits(lengths, area().height),
+    leftFits: G.lineFits(lengths, area().height, G.lineGap(0)),
     crowded: all().filter(w => parking.isParked(w) && parking.get(w).zoom < parking.get(w).baseZoom - 1e-6).length,
 };
 out.spill.ok = out.spill.right > 0 && out.spill.leftFits && out.spill.crowded === 0;

@@ -203,6 +203,49 @@ export class ParkedWindows {
         this.park(window, place, original, monitor, {from, edge, origin});
     }
 
+    // A tile whose window is too large for its preview to show it at 1:1
+    // (wider than its screen or taller than the work area, left from a
+    // larger screen): the window resized to fit the work area, each side at
+    // most the work area's, and parked again at that size (its tile at the same
+    // length), so that its preview shows it at 1:1 and it comes back at that
+    // size. Returns whether it was.
+    fitToScreen(window) {
+        const parked = this._parked.get(window);
+        if (!parked || parked.restoring || parked.stash || !window.allows_resize())
+            return false;
+        const {original, monitor, edge, origin} = parked;
+        const area = workAreaOf(monitor);
+        // Only one its preview would draw smaller (see
+        // HoverPreviews._previewRect).
+        if (original.width <= screenOf(monitor).width && original.height <= area.height)
+            return false;
+        const size = {
+            width: Math.min(original.width, Math.floor(area.width)),
+            height: Math.min(original.height, Math.floor(area.height)),
+        };
+        if (G.near(size.width, original.width) && G.near(size.height, original.height))
+            return false;
+        console.debug(`messy-desk: ${window.get_title()}: ${original.width}x${original.height} fitted to ` +
+            `${size.width}x${size.height}`);
+        const from = displayRect(parked);
+        const place = G.parkingTileRect(edge, size, G.lineCenter(edge, parked.shown), screenOf(monitor), area,
+            tileLength(this._settings));
+        this.release(window);
+        this.park(window, place, size, monitor, {from, edge, origin});
+        return true;
+    }
+
+    // The size a parked window's app has, or is being asked to take (until
+    // it answers: it may take another, such as Mutter keeping it out of the
+    // tiles' strips).
+    sizeOf(window) {
+        const parked = this._parked.get(window);
+        const frame = frameRect(window);
+        const from = parked?.resizeFrom;
+        return from && G.near(frame.width, from.width) && G.near(frame.height, from.height)
+            ? {...parked.original} : frame;
+    }
+
     // `edge`, or, if a tile of `original` more (`window`'s) wouldn't fit in
     // its line on the window's workspace at its size (G.lineFits), the
     // opposite edge if parking is on there and it would fit there.
@@ -217,7 +260,7 @@ export class ParkedWindows {
                 return p.shown[size] * (p.baseZoom ?? p.zoom) / p.zoom;
             });
             const tile = G.parkingTileRect(e, original, 0, screen, area, tileLength(this._settings));
-            return G.lineFits([...lengths, tile[size]], G.lineBounds(e, screen, area).length);
+            return G.lineFits([...lengths, tile[size]], G.lineBounds(e, screen, area).length, G.lineGap(e));
         };
         if (fits(edge))
             return edge;
@@ -339,9 +382,16 @@ export class ParkedWindows {
     // where it is drawn.
     setPreview(window, rect) {
         const frame = frameRect(window);
-        if (rect && G.near(rect.width, frame.width) && G.near(rect.height, frame.height) &&
-            (frame.x !== rect.x || frame.y !== rect.y))
-            window.move_frame(true, rect.x, rect.y);
+        // Its size, or the one it is being resized to (see fitToScreen).
+        const size = this.sizeOf(window);
+        const resizing = !G.near(size.width, frame.width) || !G.near(size.height, frame.height);
+        if (rect && G.near(rect.width, size.width) && G.near(rect.height, size.height) &&
+            (resizing || frame.x !== rect.x || frame.y !== rect.y)) {
+            if (resizing)
+                window.move_resize_frame(true, rect.x, rect.y, size.width, size.height);
+            else
+                window.move_frame(true, rect.x, rect.y);
+        }
         this._setInstead(window, 'preview', rect);
     }
 
@@ -418,11 +468,12 @@ export class ParkedWindows {
 
         const lengths = items.map(item => item[size]);
         let scale = 1, starts;
-        if (G.lineFits(lengths, bounds.length)) {
+        const gap = G.lineGap(edge);
+        if (G.lineFits(lengths, bounds.length, gap)) {
             starts = G.stableLine(lengths, items.map(item => item.center - item[size] / 2 - bounds.start),
-                items.map(item => item.window === arriving ? 1 : 3), bounds.length);
+                items.map(item => item.window === arriving ? 1 : 3), bounds.length, gap);
         } else {
-            ({scale, starts} = G.crowdedLine(lengths, bounds.length));
+            ({scale, starts} = G.crowdedLine(lengths, bounds.length, gap));
         }
         items.forEach(({window, parked, width: naturalWidth, height: naturalHeight}, i) => {
             const width = naturalWidth * scale;

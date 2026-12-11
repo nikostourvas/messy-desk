@@ -1,6 +1,6 @@
-// Each tile shows its app's icon, as the overview's window previews do, but
-// inside the tile, whose neighbours are close (the overview's hangs over the
-// window's bottom edge). The icon is a child of the window's actor: it moves
+// Each tile shows its app's icon, as the overview's window previews do:
+// hanging over the tile's bottom edge (ICON_BELOW of it below), but kept on
+// its screen (tiles at the bottom). The icon is a child of the window's actor: it moves
 // with the tile, and a window over the tile covers it too. Scaled against the
 // tile's scale, it stays one size and sharp. It isn't reactive, so clicks go
 // through it to the window. It fades out while the tile is previewed.
@@ -20,8 +20,11 @@ import St from 'gi://St';
 
 import * as G from './geometry.js';
 
-const ICON_SIZE = 48;
-// Between the icon and the tile's bottom edge.
+const ICON_SIZE = G.iconSize;
+// The part of an icon below its tile's bottom edge (tiles in a column are
+// that much further apart, see G.lineGap).
+const ICON_BELOW = G.iconBelow;
+// Room around the icon: on a tile shorter than it and this, it shrinks.
 const ICON_MARGIN = 6;
 // The title dot, over the icon's top right corner.
 const DOT_SIZE = 14;
@@ -95,9 +98,11 @@ export class TileIcons {
         // Smaller only on a tile too short for it.
         const fit = Math.min(1, height / (ICON_SIZE + 2 * ICON_MARGIN));
         const size = ICON_SIZE * fit;
-        // On whole pixels, to stay sharp.
+        // On whole pixels, to stay sharp. Hanging partly below the tile, as
+        // in GNOME's overview, but kept on its screen.
+        const screen = global.display.get_monitor_geometry(Math.max(0, window.get_monitor()));
         const left = Math.round(x + (width - size) / 2);
-        const top = Math.round(y + height - size - ICON_MARGIN * fit);
+        const top = Math.round(Math.min(y + height - size * (1 - ICON_BELOW), screen.y + screen.height - size));
         mark.icon.set_scale(fit / scale, fit / scale);
         mark.icon.set_position((left - x) / scale + frame.x - buffer.x, (top - y) / scale + frame.y - buffer.y);
         mark.ring.set_position(frame.x - buffer.x, frame.y - buffer.y);

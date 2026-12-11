@@ -64,10 +64,12 @@ Key mechanics:
 - **Tiles stay usable.** You can click, type and scroll in them, and their
   menus open. The app keeps its size; it is only drawn small.
 - **Hover over a tile to read it:** it grows in place to the window's full
-  size (smaller only if the window is bigger than the screen), and the
-  other tiles in its line move out of the way. Move onto another tile to
-  switch to it; leave and it shrinks back. While one of its menus or
-  dialogs is open, it stays at full size under it.
+  size, and the other tiles in its line move out of the way. Move onto
+  another tile to switch to it; leave and it shrinks back. While one of
+  its menus or dialogs is open, it stays at full size under it. A window
+  bigger than the screen (say, left from a larger monitor) is resized to
+  fit as you hover, so it isn't shown shrunk and blurry, and it keeps
+  that size when it comes back.
 - **Dragging a tile back into the middle** gives the window its size back,
   where it is dropped. Tiles are easiest to grab with Super+drag, from
   anywhere in the tile.
@@ -198,6 +200,8 @@ In the extension's preferences (the Extensions app, Extension Manager, or
   window gets it.
 - **Dot a tile whose title changed** since you last looked at it (on by
   default). Turn it off if an app of yours changes its title all the time.
+- **Resize windows too large for the screen when previewed** (on by
+  default). Off, such a window is shown shrunk in its preview instead.
 - **Preview the tiles in turn:** the shortcut (Super+G by default; with
   Shift, backward). Type another, such as `<Super>j`, and apply it.
 - **Minimize parks windows** (on by default): minimizing a window (its

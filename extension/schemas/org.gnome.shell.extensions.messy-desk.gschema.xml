@@ -49,6 +49,11 @@
       <summary>Fullscreen windows get a workspace of their own</summary>
       <description>A window going fullscreen over other windows moves to a new workspace just to the right of its own, and back when it leaves fullscreen (or closes). Not when switching workspaces would hide windows on another monitor.</description>
     </key>
+    <key name="fit-large-windows" type="b">
+      <default>true</default>
+      <summary>Resize windows too large for the screen when previewed</summary>
+      <description>Previewing a tile whose window is larger than the screen (say, left from a larger monitor) resizes the window to fit, so that the preview shows it at full size instead of shrunk and blurry. It comes back at that size too.</description>
+    </key>
     <key name="tile-attention" type="b">
       <default>true</default>
       <summary>Ring a tile that asks for attention</summary>
