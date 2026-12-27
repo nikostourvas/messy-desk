@@ -25,7 +25,10 @@
 // by hand or by its app. Once things settle, every window on the active
 // workspace that the windows over it leave less than G.minVisible showing
 // (when it would show more without them: not one just pushed off screen) is
-// parked; nothing else moves. Not while a grab, the overview, a modal (the
+// parked; nothing else moves. Only an app's own windows bury others, not
+// the ones that pop up over them for a moment (dialogs, windows transient
+// for another, utility and splash windows, those kept off the taskbar).
+// Not while a grab, the overview, a modal (the
 // window switcher), a new window still to be placed, or a tile on the move
 // or previewed is under way; nor under a fullscreen window (its tile would
 // be hidden too) or in the first seconds after the extension starts.
@@ -214,6 +217,13 @@ export class KeepInSight {
             !window.is_fullscreen() && !window.is_above() && !this._parking.get(window);
     }
 
+    // Whether `window` buries those under it (see the top): an app's own,
+    // not one that pops up for a moment.
+    _buries(window) {
+        return window.get_window_type() === Meta.WindowType.NORMAL && !window.get_transient_for() &&
+            !window.is_skip_taskbar();
+    }
+
     // The windows on the active workspace that those over them bury, parked
     // (see the top). From the top one down, so that one parked no longer
     // counts over those under it.
@@ -235,7 +245,8 @@ export class KeepInSight {
             const monitor = this._parking.monitorOf(window);
             const area = roomOf(monitor);
             const rect = this._parking.drawnRect(window);
-            const above = stack.slice(i + 1).filter(w => !parked.get(this._parking.monitorOf(w))?.includes(w));
+            const above = stack.slice(i + 1).filter(w => this._buries(w) &&
+                !parked.get(this._parking.monitorOf(w))?.includes(w));
             if (G.visibleSize(rect, [], area) < G.minVisible ||
                 above.some(w => w.is_fullscreen() && this._parking.monitorOf(w) === monitor) ||
                 G.visibleSize(rect, above.map(w => this._parking.drawnRect(w)), area) >= G.minVisible)

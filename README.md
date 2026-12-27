@@ -104,8 +104,10 @@ Key mechanics:
   it showing less than a 32 px strip, it is parked, whatever put them
   there: you moved, resized or raised a window over it (clicking it,
   Alt+Tab), or an app moved or resized its own. Nothing else moves. A strip
-  is enough, so overlapping windows on purpose is fine. Not under a
-  fullscreen window, where its tile would be hidden too. This can be
+  is enough, so overlapping windows on purpose is fine. Windows that pop
+  up for a moment, such as dialogs, don't count: nothing is parked under
+  them. Not under a fullscreen window, where its tile would be hidden
+  too. This can be
   turned off (see Settings).
 - **Fullscreen windows get a workspace of their own:** a window going
   fullscreen over others moves to a new workspace just to the right of its

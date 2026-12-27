@@ -8,11 +8,13 @@
 // is parked. Popups moved over Calculator by the app (no grab): parked.
 // Popups and Files each over part of Calculator, together all of it:
 // parked. Calculator pushed off screen but for 20 px, nothing over it: not
-// parked. A tile's preview open over Calculator: not parked. With the
+// parked. A tile's preview open over Calculator: not parked. Popups'
+// dialog over all of Calculator: not parked. With the
 // setting off, raising parks nothing. Needs Calculator, Files and the Popups
 // test app open (dev/open.sh gnome-calculator; dev/open.sh nautilus;
 // dev/open.sh gjs -m "$PWD/dev/tests/popup-app.js").
 // Run: NESTED=headless dev/eval.sh "$(cat dev/tests/buried-windows.js)"
+const {Gio} = imports.gi;
 const desk = Main.extensionManager.lookup('messy-desk@nikostourvas.github.io').stateObj;
 const G = await import(`file://${Main.extensionManager.lookup('messy-desk@nikostourvas.github.io').path}/geometry.js`);
 const settings = desk._settings;
@@ -28,7 +30,10 @@ const parkedNow = () => all().filter(w => parking.isParked(w)).map(w => w.get_ti
 const out = {};
 
 const reset = async () => {
-    // Unparked as they were, nothing else parked for them.
+    // Unparked as they were, nothing else parked for them, nor while they
+    // are put in place.
+    const buried = settings.get_boolean('park-buried-windows');
+    settings.set_boolean('park-buried-windows', false);
     const returning = settings.get_boolean('room-for-returning-windows');
     settings.set_boolean('room-for-returning-windows', false);
     for (const w of all()) {
@@ -48,6 +53,8 @@ const reset = async () => {
     await dev.sleep(800);
     calc.activate(global.get_current_time());
     popups.activate(global.get_current_time());
+    await dev.sleep(500);
+    settings.set_boolean('park-buried-windows', buried);
     await dev.sleep(500);
 };
 // Popups Super+dragged by its middle so its top-left lands at (x, y).
@@ -169,6 +176,34 @@ await reset();
     check('preview', out.preview.previewOpen && out.preview.calcShows < G.minVisible && !out.preview.calcParked &&
         !out.preview.afterClose);
 }
+
+// Popups' dialog (transient for it) opened and put over all of Calculator:
+// not parked, nor when the dialog closes.
+// (Detached, so that it moves without its parent.)
+const mutter = new Gio.Settings({schema_id: 'org.gnome.mutter'});
+const attached = mutter.get_boolean('attach-modal-dialogs');
+mutter.set_boolean('attach-modal-dialogs', false);
+await reset();
+{
+    const p = frame(popups);
+    await dev.click(p.x + p.width / 4, p.y + p.height / 2);
+    await dev.sleep(1500);
+    const dialog = global.get_window_actors().map(a => a.meta_window).find(w => w.get_title() === 'New Subcollection');
+    out.dialog = {open: !!dialog};
+    if (dialog) {
+        const cf = frame(calc);
+        dialog.move_resize_frame(true, cf.x - 10, cf.y - 10, cf.width + 20, cf.height + 20);
+        await dev.sleep(1500);
+        out.dialog.calcShows = Math.round(G.visibleSize(frame(calc), [frame(dialog)], room()));
+        out.dialog.calcParked = parking.isParked(calc);
+        dialog.delete(global.get_current_time());
+        await dev.sleep(1500);
+        out.dialog.afterClose = parking.isParked(calc);
+    }
+}
+mutter.set_boolean('attach-modal-dialogs', attached);
+check('dialog', out.dialog.open && out.dialog.calcShows < G.minVisible && !out.dialog.calcParked &&
+    !out.dialog.afterClose);
 
 settings.set_boolean('park-buried-windows', false);
 await reset();
