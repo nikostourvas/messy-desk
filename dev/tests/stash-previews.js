@@ -2,7 +2,9 @@
 // stash-previews). Calculator stashed at the left, half its size. With the
 // setting off, resting on it does nothing. On: resting on it grows it to
 // 1:1, its frame under it, the point under the pointer still there; leaving
-// shrinks it back to its place. Crossing it without resting: nothing. Popups
+// shrinks it back to its place. Crossing it without resting, even slowly
+// (100 px/s): nothing; the pointer trembling by a few px as it rests: it grows
+// as soon as if it were still. Popups
 // over part of it: the grown stash is over Popups, under it again after;
 // clicked while grown, it stays on top. Dragged by hand to the edge and
 // dropped: it stays small under the pointer until the pointer has left it.
@@ -105,6 +107,31 @@ for (let i = 0; i <= 16; i++) {
 }
 await off();
 check('crossing', !opened && !parking.get(calc).preview);
+
+{
+    // 160 px in 1.6 s.
+    let slow = false;
+    for (let i = 0; i <= 40; i++) {
+        dev.move(home.x + 10 + 4 * i, at.y);
+        await dev.sleep(40);
+        slow ||= !!parking.get(calc).preview;
+    }
+    await off();
+    out.slowly = {opened: slow};
+    check('slowly', !slow);
+    // Never still for 300 ms, within 6 px.
+    const start = Date.now();
+    let after = null;
+    for (let i = 0; i < 30 && after === null; i++) {
+        dev.move(at.x + 6 * Math.sin(i), at.y + 6 * Math.cos(i * 1.7));
+        await dev.sleep(40);
+        if (parking.get(calc).preview)
+            after = Date.now() - start;
+    }
+    out.trembling = {after};
+    check('trembling', after !== null && after < 500);
+    await off();
+}
 
 popups.move_resize_frame(true, home.x + home.width * 0.7, room().y + 20, 800, 600);
 popups.activate(global.get_current_time());

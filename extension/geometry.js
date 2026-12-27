@@ -35,6 +35,9 @@ export const animationTime = 180;
 // previewDelay (ms) over it, and shrinks back previewGrace after the
 // pointer leaves.
 export const previewDelay = 300;
+// A pointer resting on a stash may still move this far (px) from where it
+// came to rest: a hand is never quite still.
+export const restSlack = 16;
 export const previewGrace = 300;
 // Shaking a dragged window: this many changes of horizontal direction
 // within shakeTime (ms), each stroke at least shakeStroke px.

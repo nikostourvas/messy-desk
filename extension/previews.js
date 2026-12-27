@@ -15,9 +15,10 @@
 // one grows to its real size around the pointer, so that what was under it
 // stays there as far as the work area allows, over whatever is beside it
 // (nothing moves aside). They are large and in the way, so one opens only
-// once the pointer rests on it for previewDelay, and one just dropped only
-// after the pointer has left it once. Shrunk again, it goes back under the
-// windows that were over it, unless it was given the focus meanwhile.
+// once the pointer rests on it for previewDelay (give or take restSlack),
+// and one just dropped only after the pointer has left it once. Shrunk
+// again, it goes back under the windows that were over it, unless it was
+// given the focus meanwhile.
 //
 // X11 apps get clicks where their frame is, at 1:1, not where they are
 // drawn. So that a stash or tile of one can be used as drawn, small, its
@@ -70,10 +71,11 @@ export class HoverPreviews {
         // their own owner.
         this._fitted = {};
         this._fittedWindows = new Set();
-        // The previewed window, the one the pointer waits on to open, and
-        // the tiles moved aside for the preview.
+        // The previewed window, the one the pointer waits on to open and
+        // where that wait began, and the tiles moved aside for the preview.
         this._preview = null;
         this._candidate = null;
+        this._restedAt = null;
         this._aside = new Set();
         // The windows that were over the previewed stash.
         this._above = null;
@@ -287,10 +289,12 @@ export class HoverPreviews {
         } else if (preview && !stash) {
             this._stopOpen();
             this._open(icon);
-        } else if (stash || icon !== this._candidate || !this._openTimer) {
-            // Over a stash, each move starts the wait again.
+        } else if (icon !== this._candidate || !this._openTimer ||
+            (stash && Math.hypot(x - this._restedAt[0], y - this._restedAt[1]) > G.restSlack)) {
+            // Over a stash, moving on starts the wait again.
             this._stopOpen();
             this._candidate = icon;
+            this._restedAt = [x, y];
             this._openTimer = this._after(G.previewDelay, () => {
                 this._openTimer = 0;
                 const [px, py] = global.get_pointer();
