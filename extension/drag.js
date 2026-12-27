@@ -12,7 +12,15 @@
 // window dropped short of the edge zone (and of parking size) is stashed:
 // it stays where and as large as it is drawn. Where Tiling
 // Assistant snaps (the pointer at an edge), it does instead (see
-// compat.js). Also: a Super+click (a Mutter move that never moved) and
+// compat.js).
+//
+// Mutter moves the dragged window's frame, and its actor with it, once a
+// frame, after the ticker's step: drawn relative to where the actor was, a
+// window would be off by that move, a different one every frame, and shake.
+// So it is drawn again as its actor moves. A tile or stash grows from the
+// size it was drawn at to the one it is dragged at in GROW_TIME.
+//
+// Also: a Super+click (a Mutter move that never moved) and
 // shaking go to Declutter. Glance's kwin/drag.cpp.
 
 import GLib from 'gi://GLib';
@@ -24,6 +32,9 @@ import {enabledEdges, glanceSmallest, glanceZoneFraction, stashEdges, tileLength
 import {superHeld} from './declutter.js';
 import {Ticker, clearDrawn, frameRect, setDrawn} from './draw.js';
 import {workAreaOf} from './parking.js';
+
+// How long a tile or stash picked up takes to grow (ms).
+const GROW_TIME = 150;
 
 const MOVES = new Set([Meta.GrabOp.MOVING, Meta.GrabOp.MOVING_UNCONSTRAINED]);
 
@@ -43,6 +54,7 @@ export class WindowDrag {
 
     destroy() {
         global.display.disconnectObject(this);
+        this._drag?.window.get_compositor_private()?.disconnectObject(this);
         this._ticker.stop();
         if (this._drag?.started)
             clearDrawn(this._drag.window);
@@ -62,6 +74,17 @@ export class WindowDrag {
             origin: window.get_maximize_flags() === 0 ? frameRect(window) : null,
         };
         this._ticker.start();
+        window.get_compositor_private()?.connectObject(
+            'notify::x', actor => this._actorMoved(actor),
+            'notify::y', actor => this._actorMoved(actor), this);
+    }
+
+    // The dragged window moved by Mutter (both ways at once: drawn once).
+    _actorMoved(actor) {
+        const drag = this._drag;
+        if (!drag?.started || (drag.actorX === actor.x && drag.actorY === actor.y))
+            return;
+        this._step();
     }
 
     // Once the pointer has moved past the drag threshold (until then it may
@@ -86,6 +109,7 @@ export class WindowDrag {
             const drawn = this._parking.drawnRect(window);
             drag.gx = G.clamp((px - drawn.x) / drawn.width, 0, 1);
             drag.gy = G.clamp((py - drawn.y) / drawn.height, 0, 1);
+            drag.grow = {from: drawn.width / parked.original.width, time: GLib.get_monotonic_time() / 1000};
             this._parking.release(window);
         }
     }
@@ -167,8 +191,16 @@ export class WindowDrag {
         drag.total = total;
 
         // The scale to draw the current frame at (a parked app may have been
-        // resized), around the cursor.
-        const scale = total * original.width / frame.width;
+        // resized), around the cursor; just picked up, on its way there.
+        let size = total;
+        if (drag.grow) {
+            const t = (GLib.get_monotonic_time() / 1000 - drag.grow.time) / GROW_TIME;
+            if (t < 1)
+                size = drag.grow.from + (total - drag.grow.from) * G.easeOut(t);
+            else
+                drag.grow = null;
+        }
+        const scale = size * original.width / frame.width;
         const width = frame.width * scale;
         const height = frame.height * scale;
         let x = drag.attached ? px + (frame.x - px) * scale : px - drag.gx * width;
@@ -179,10 +211,18 @@ export class WindowDrag {
         // edge that only stashes, at the smallest stash size). Then the
         // pointer may leave the grabbed spot.
         const floor = drag.stashes && !drag.parks ? Math.max(smallest, drag.tile) : drag.tile;
-        const onto = floor < 1 ? G.clamp((1 - total) / (1 - floor), 0, 1) : 1;
+        const onto = floor < 1 ? G.clamp((1 - size) / (1 - floor), 0, 1) : 1;
         x += G.shiftOntoScreen(x, width, screen) * onto;
         y += G.shiftInto(y, height, screen.y, screen.height) * onto;
+        // At full size on whole pixels, sharp, as Mutter moves windows.
+        if (scale === 1) {
+            x = Math.round(x);
+            y = Math.round(y);
+        }
         drag.drawn = {x, y, width, height};
+        const actor = window.get_compositor_private();
+        drag.actorX = actor.x;
+        drag.actorY = actor.y;
         if (drag.attached && total >= 1)
             clearDrawn(window);
         else
@@ -226,6 +266,7 @@ export class WindowDrag {
             return;
         this._drag = null;
         this._ticker.stop();
+        window.get_compositor_private()?.disconnectObject(this);
         if (!drag.started) {
             if (drag.press.superKey)
                 this._declutter.superClick(window, drag.press.x, drag.press.y, drag.press.time);
