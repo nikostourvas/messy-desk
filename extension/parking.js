@@ -203,17 +203,17 @@ export class ParkedWindows {
         this.park(window, place, original, monitor, {from, edge, origin});
     }
 
-    // A tile whose window is too large for its preview to show it at 1:1
+    // A tile or stash whose window is too large for its preview to show it at 1:1
     // (wider than its screen or taller than the work area, left from a
     // larger screen): the window resized to fit the work area, each side at
     // most the work area's, and parked again at that size (its tile at the same
-    // length), so that its preview shows it at 1:1 and it comes back at that
+    // length, its stash about as wide as it was), so that its preview shows it at 1:1 and it comes back at that
     // size. Returns whether it was.
     fitToScreen(window) {
         const parked = this._parked.get(window);
-        if (!parked || parked.restoring || parked.stash || !window.allows_resize())
+        if (!parked || parked.restoring || !window.allows_resize())
             return false;
-        const {original, monitor, edge, origin} = parked;
+        const {original, monitor, edge, origin, stash, shown} = parked;
         const area = workAreaOf(monitor);
         // Only one its preview would draw smaller (see
         // HoverPreviews._previewRect).
@@ -228,10 +228,12 @@ export class ParkedWindows {
         console.debug(`messy-desk: ${window.get_title()}: ${original.width}x${original.height} fitted to ` +
             `${size.width}x${size.height}`);
         const from = displayRect(parked);
-        const place = G.parkingTileRect(edge, size, G.lineCenter(edge, parked.shown), screenOf(monitor), area,
-            tileLength(this._settings));
+        const place = stash
+            ? {...shown, height: shown.width * size.height / size.width}
+            : G.parkingTileRect(edge, size, G.lineCenter(edge, shown), screenOf(monitor), area,
+                tileLength(this._settings));
         this.release(window);
-        this.park(window, place, size, monitor, {from, edge, origin});
+        this.park(window, place, size, monitor, {from, edge, origin, stash});
         return true;
     }
 
@@ -280,7 +282,12 @@ export class ParkedWindows {
         const layout = original;
         const frame = frameRect(window);
         const resize = !G.near(layout.width, frame.width) || !G.near(layout.height, frame.height);
+        const [px, py] = global.get_pointer();
         this._set(window, {
+            // A stash made under the pointer, which hasn't left it yet (see
+            // previews.js).
+            fresh: stash && px >= place.x && px <= place.x + place.width &&
+                py >= place.y && py <= place.y + place.height,
             shown: place, original, origin, monitor, edge, stash, restoring: false,
             zoom: place.width / layout.width,
             // The zoom of a tile in a line that isn't crowded (see

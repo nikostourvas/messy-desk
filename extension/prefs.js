@@ -209,6 +209,16 @@ export default class MessyDeskPreferences extends ExtensionPreferences {
             'in percent of its full size', 15, 90, 5, 0));
         page.add(shrinking);
 
+        const hovering = new Adw.PreferencesGroup({title: 'Hovering'});
+        const grow = new Adw.SwitchRow({
+            title: 'Grow stashes to full size when hovered',
+            subtitle: 'Rest the pointer on a stash and it grows to its full size, as a tile does; leave ' +
+                'and it shrinks back. One you just dropped waits until the pointer has left it once.',
+        });
+        settings.bind('stash-previews', grow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        hovering.add(grow);
+        page.add(hovering);
+
         const shaking = new Adw.PreferencesGroup({title: 'Shaking'});
         const scatter = new Adw.SwitchRow({
             title: 'Shake stashes instead of parking',

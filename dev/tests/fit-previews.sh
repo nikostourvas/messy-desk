@@ -5,7 +5,8 @@
 # as when unplugging from a larger monitor (the logical screen halves), so
 # they no longer fit. Previewing the first resizes it to fit the work area,
 # the preview showing it at 1:1; unparked, it comes back at that size.
-# With the setting off, the second keeps its size, its preview shrunk.
+# With the setting off, the second keeps its size, its preview shrunk; then,
+# stashed and the setting on, it is resized to fit too, and stays a stash.
 # Needs Text Editor open with at least two windows (dev/open.sh
 # gnome-text-editor, twice). Leaves the scale at 2.
 # Run: NESTED=headless dev/tests/fit-previews.sh
@@ -48,6 +49,11 @@ const look = async (w, fit) => {
 };
 out.fit = await look(e1, true);
 out.noFit = await look(e2, false);
+parking.stash(e2, {x: out.area[0], y: 100, width: 540, height: 270}, {width: 1800, height: 900}, 0, 0, null);
+await dev.sleep(1000);
+out.stash = await look(e2, true);
+out.stash.stashed = parking.isStashed(e2);
+out.stash.width = Math.round(parking.get(e2).shown.width);
 settings.reset('fit-large-windows');
 parking.unpark(e1);
 await dev.sleep(2500);
@@ -59,7 +65,9 @@ out.ok = {
     tooBig: !fits(out.before.e1) && !fits(out.before.e2),
     fit: fits(out.fit.size) && Math.abs(out.fit.scale - 1) < 0.002 && out.fit.preview[2] === out.fit.size[0],
     noFit: !fits(out.noFit.size) && out.noFit.scale < 1,
+    stash: fits(out.stash.size) && Math.abs(out.stash.scale - 1) < 0.002 && out.stash.stashed &&
+        out.stash.width > 400 && out.stash.width <= 540,
     unparked: fits(out.unparked.size) && !out.unparked.parked,
 };
-out.passed = Object.values(out.ok).filter(Boolean).length + '/4';
+out.passed = Object.values(out.ok).filter(Boolean).length + '/5';
 return JSON.stringify(out);"

@@ -11,6 +11,14 @@
 // hovering there is hovering that window. Glance's kwin/previews.cpp and
 // docs/hover-previews.md.
 //
+// Stashes too, if setting stash-previews is on (Glance leaves them small):
+// one grows to its real size around the pointer, so that what was under it
+// stays there as far as the work area allows, over whatever is beside it
+// (nothing moves aside). They are large and in the way, so one opens only
+// once the pointer rests on it for previewDelay, and one just dropped only
+// after the pointer has left it once. Shrunk again, it goes back under the
+// windows that were over it, unless it was given the focus meanwhile.
+//
 // X11 apps get clicks where their frame is, at 1:1, not where they are
 // drawn. So that a stash or tile of one can be used as drawn, small, its
 // (invisible) frame follows the pointer over it: placed so that the
@@ -67,6 +75,8 @@ export class HoverPreviews {
         this._preview = null;
         this._candidate = null;
         this._aside = new Set();
+        // The windows that were over the previewed stash.
+        this._above = null;
         // Menus and dialogs of the preview watched for closing (see
         // _heldOpenBy).
         this._watched = new Set();
@@ -110,6 +120,7 @@ export class HoverPreviews {
     _current() {
         if (this._preview && !this._parking.get(this._preview)?.preview) {
             this._preview = null;
+            this._above = null;
             this._clearAside();
         }
         if (this._keyboard && this._keyboard.window !== this._preview)
@@ -117,18 +128,26 @@ export class HoverPreviews {
         return this._preview;
     }
 
+    // Whether `window` can be previewed: a tile, or, with the setting, a
+    // stash.
+    _previewable(window) {
+        return this._parking.isParked(window) ||
+            (this._parking.isStashed(window) && this._settings.get_boolean('stash-previews'));
+    }
+
     // The parking tile drawn at (x, y) (where it is headed: home, or moved
     // aside), half the gap around it included (G.lineGap: its icon's
-    // overhang too) so moving along the column never falls between two; where tiles overlap (a crowded line), the
-    // one on top.
+    // overhang too) so moving along the column never falls between two; or
+    // the stash there (see _previewable). Where they overlap (a crowded
+    // line), the one on top.
     _iconAt(x, y) {
         const workspace = global.workspace_manager.get_active_workspace();
         const found = [];
         for (const [window, parked] of this._parking.entries()) {
-            if (!this._parking.isParked(window) || window.minimized || !window.located_on_workspace(workspace))
+            if (!this._previewable(window) || window.minimized || !window.located_on_workspace(workspace))
                 continue;
             const spot = parked.aside ?? parked.shown;
-            const gap = G.lineGap(parked.edge);
+            const gap = parked.stash ? 0 : G.lineGap(parked.edge);
             if (contains({...spot, y: spot.y - gap / 2, height: spot.height + gap}, x, y))
                 found.push(window);
         }
@@ -229,6 +248,10 @@ export class HoverPreviews {
             this._stopOpen();
             return;
         }
+        for (const [, parked] of this._parking.entries()) {
+            if (parked.fresh && !contains(parked.shown, x, y))
+                parked.fresh = false;
+        }
         const held = this._x11HeldAt(x, y);
         if (held)
             this._alignX11(held, x, y);
@@ -241,9 +264,10 @@ export class HoverPreviews {
         let icon = this._iconAt(x, y);
         if (icon && this._coveredAt(icon, x, y))
             icon = null;
-        if (!icon) {
-            this._stopOpen();
-            this._candidate = null;
+        const stash = icon && this._parking.isStashed(icon);
+        if (stash && icon !== preview && this._parking.get(icon).fresh)
+            icon = null;
+        if (!icon || (stash && icon !== preview)) {
             // A keyboard preview stays wherever the pointer is.
             if (preview && !this._closeTimer && this._keyboard?.window !== preview)
                 this._closeTimer = this._after(G.previewGrace, () => {
@@ -252,21 +276,25 @@ export class HoverPreviews {
                     if (current)
                         this._close(current);
                 });
-            return;
+        } else {
+            this._stopClose();
         }
-        this._stopClose();
-        if (icon === preview) {
+        if (!icon) {
             this._stopOpen();
-        } else if (preview) {
+            this._candidate = null;
+        } else if (icon === preview) {
+            this._stopOpen();
+        } else if (preview && !stash) {
             this._stopOpen();
             this._open(icon);
-        } else if (icon !== this._candidate || !this._openTimer) {
+        } else if (stash || icon !== this._candidate || !this._openTimer) {
+            // Over a stash, each move starts the wait again.
             this._stopOpen();
             this._candidate = icon;
             this._openTimer = this._after(G.previewDelay, () => {
                 this._openTimer = 0;
                 const [px, py] = global.get_pointer();
-                if (this._candidate && this._parking.isParked(this._candidate) &&
+                if (this._candidate && this._previewable(this._candidate) &&
                     !this._coveredAt(this._candidate, px, py))
                     this._open(this._candidate);
             });
@@ -279,7 +307,8 @@ export class HoverPreviews {
     // spot (where it is now, home or aside), but moved to leave room for at
     // least one tile of its line on each side, as long as the pointer stays
     // on it (unless opened from the keyboard); on whole pixels, so the frame
-    // can go there too.
+    // can go there too. A stash's: around the pointer (see the top), in the
+    // work area.
     _previewRect(window, keyboard = false) {
         const parked = this._parking.get(window);
         const {edge} = parked;
@@ -289,6 +318,14 @@ export class HoverPreviews {
         const spot = parked.aside ?? parked.shown;
         const scale = Math.min(1, area.height / frame.height, screen.width / frame.width);
         const rect = {width: frame.width * scale, height: frame.height * scale};
+        if (parked.stash) {
+            const [x, y] = global.get_pointer();
+            const along = (at, start, length) => G.clamp((at - start) / length, 0, 1);
+            rect.x = x - along(x, spot.x, spot.width) * rect.width;
+            rect.y = y - along(y, spot.y, spot.height) * rect.height;
+            const kept = G.keptIn(rect, area);
+            return {...rect, x: Math.round(kept.x), y: Math.round(kept.y)};
+        }
         // Across its line: against the edge.
         if (edge === G.Edge.TOP)
             rect.y = area.y;
@@ -322,9 +359,12 @@ export class HoverPreviews {
     }
 
     _open(window, keyboard = false) {
+        this._stopClose();
         const old = this._current();
-        if (old && old !== window)
+        if (old && old !== window) {
             this._parking.setPreview(old, null);
+            this._backUnder(old);
+        }
         this._candidate = null;
         if (!keyboard)
             this._keyboard = null;
@@ -337,21 +377,57 @@ export class HoverPreviews {
                     return;
                 const fitted = this._previewRect(window, this._keyboard?.window === window);
                 this._parking.setPreview(window, fitted);
-                this._moveAside(window, fitted);
+                if (this._parking.isParked(window))
+                    this._moveAside(window, fitted);
             }, this._fitted);
             this._fittedWindows.add(window);
         }
         const rect = this._previewRect(window, keyboard);
         this._parking.setPreview(window, rect);
         this._preview = window;
-        window.raise();
-        this._moveAside(window, rect);
+        if (this._parking.isStashed(window)) {
+            const stack = this._stack();
+            this._above = new Set(stack.slice(stack.indexOf(window) + 1));
+            window.raise();
+            this._clearAside();
+        } else {
+            window.raise();
+            this._moveAside(window, rect);
+        }
+    }
+
+    // The windows shown on the active workspace, from the bottom up.
+    _stack() {
+        const workspace = global.workspace_manager.get_active_workspace();
+        return global.display.sort_windows_by_stacking(global.get_window_actors()
+            .map(a => a.meta_window)
+            .filter(w => !w.is_override_redirect() && w.showing_on_its_workspace() &&
+                w.located_on_workspace(workspace)));
+    }
+
+    // A stash whose preview closed, under the windows that were over it
+    // before (raised over it, the order otherwise kept), unless it, or a
+    // dialog of it, has the focus: then it was clicked, and stays on top.
+    _backUnder(window) {
+        const above = this._above;
+        this._above = null;
+        const focus = global.display.focus_window;
+        if (!above || focus === window || focus?.find_root_ancestor() === window)
+            return;
+        const stack = this._stack();
+        const at = stack.indexOf(window);
+        const under = stack.slice(0, Math.max(0, at)).filter(w => above.has(w));
+        if (!under.length)
+            return;
+        for (const w of [...under, ...stack.slice(at + 1)])
+            w.raise();
     }
 
     _close(window) {
         if (this._fittedWindows.delete(window))
             window.disconnectObject(this._fitted);
         this._parking.setPreview(window, null);
+        this._backUnder(window);
         if (window === this._preview)
             this._preview = null;
         if (this._keyboard?.window === window)

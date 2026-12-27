@@ -262,6 +262,11 @@ In the extension's preferences (the Extensions app, Extension Manager, or
   of an edge that parks, it goes on to tile size. It also sets the smallest
   stash in the Super + triple-click grid, so it stays adjustable with
   stashing off.
+- **Grow stashes to full size when hovered** (off by default): rest the
+  pointer on a stash and it grows around the pointer to its full size, over
+  what is beside it; leave and it shrinks back to where it was. Just
+  passing over one does nothing, and one you just dropped waits until the
+  pointer has left it once.
 - **Shake stashes instead of parking** (on by default): shaking a window, or
   Super+double-clicking the desktop, puts the other windows (and the
   stashes already there) in a column at each side stashing is on at,
