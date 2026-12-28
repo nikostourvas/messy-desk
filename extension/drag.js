@@ -17,8 +17,14 @@
 // Mutter moves the dragged window's frame, and its actor with it, once a
 // frame, after the ticker's step: drawn relative to where the actor was, a
 // window would be off by that move, a different one every frame, and shake.
-// So it is drawn again as its actor moves. A tile or stash grows from the
-// size it was drawn at to the one it is dragged at in GROW_TIME.
+// So it is drawn again once Mutter is done, before the frame is laid out and
+// painted (the stage's before-update; Mutter's own handler, connected
+// first, moves the window). Not from a signal of the actor moving: that may
+// come from inside GNOME's animation of a size change (a maximized window
+// dragged), as it thaws the actor, and setting the scale there ends the
+// animation, which thaws it again; Mutter aborts the session over that.
+// A tile or stash grows from the size it was drawn at to the one it is
+// dragged at in GROW_TIME.
 //
 // Also: a Super+click (a Mutter move that never moved) and
 // shaking go to Declutter. Glance's kwin/drag.cpp.
@@ -54,7 +60,7 @@ export class WindowDrag {
 
     destroy() {
         global.display.disconnectObject(this);
-        this._drag?.window.get_compositor_private()?.disconnectObject(this);
+        global.stage.disconnectObject(this);
         this._ticker.stop();
         if (this._drag?.started)
             clearDrawn(this._drag.window);
@@ -74,17 +80,15 @@ export class WindowDrag {
             origin: window.get_maximize_flags() === 0 ? frameRect(window) : null,
         };
         this._ticker.start();
-        window.get_compositor_private()?.connectObject(
-            'notify::x', actor => this._actorMoved(actor),
-            'notify::y', actor => this._actorMoved(actor), this);
+        global.stage.connectObject('before-update', () => this._drawMoved(), this);
     }
 
-    // The dragged window moved by Mutter (both ways at once: drawn once).
-    _actorMoved(actor) {
+    // The dragged window drawn again if its actor moved since the step.
+    _drawMoved() {
         const drag = this._drag;
-        if (!drag?.started || (drag.actorX === actor.x && drag.actorY === actor.y))
-            return;
-        this._step();
+        const actor = drag?.started ? drag.window.get_compositor_private() : null;
+        if (actor && (drag.actorX !== actor.x || drag.actorY !== actor.y))
+            this._step();
     }
 
     // Once the pointer has moved past the drag threshold (until then it may
@@ -266,7 +270,7 @@ export class WindowDrag {
             return;
         this._drag = null;
         this._ticker.stop();
-        window.get_compositor_private()?.disconnectObject(this);
+        global.stage.disconnectObject(this);
         if (!drag.started) {
             if (drag.press.superKey)
                 this._declutter.superClick(window, drag.press.x, drag.press.y, drag.press.time);
